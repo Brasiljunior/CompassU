@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import CollegePlanner from "./CollegePlanner";
 import { generateCompassUPdf } from "./pdfReport";
 
 const SUPABASE_URL =
@@ -341,6 +342,7 @@ export default function Home() {
   function logout() {
     localStorage.removeItem("compassu_session");
     setSession(null);
+    setRecommendationScope({mode:"unavailable"});
     setView("landing");
     setMatches([]);
     setSelectedMajor(null);
@@ -1056,10 +1058,17 @@ export default function Home() {
       </div>
     );
   }
+  const plannerEligible = Boolean(session?.user?.id && recommendationScope?.institution_type === "high_school" && recommendationScope?.institution);
+  if (view === "college-planner" && plannerEligible) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlanner key={session.user.id} matches={matches} onBack={()=>setView("dashboard")} loadColleges={async (id)=>{
+    if (!matches.some(m=>String(m.major_id)===String(id))) throw new Error("Select a recommended major.");
+    const current=await refreshCompassUSession();
+    return loadCollegeDestinations(`${SUPABASE_URL}/rest/v1/institution_majors?major_id=eq.${encodeURIComponent(id)}&select=completions_total,award_levels,source_year,institutions(id,name,city,state,website,sector,highest_award_level)&order=completions_total.desc.nullslast,institution_id.asc`, {...baseHeaders,Authorization:`Bearer ${current.access_token}`});
+  }}/></div></div>;
   return (
     <div>
       <Nav session={session} onLogout={logout} />
       <div className="dashboard">
+        {plannerEligible && <div className="actionBar"><button className="btn ghost" onClick={()=>setView("dashboard")} aria-current="page">Assessment Results</button><button className="btn primary" onClick={()=>setView("college-planner")}>College Planner</button></div>}
         <div className="topbar dashboardHead">
           <div>
             <h1>Your CompassU Roadmap</h1>
