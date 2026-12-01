@@ -1058,7 +1058,7 @@ export default function Home() {
       </div>
     );
   }
-  const plannerEligible = Boolean(session?.user?.id && recommendationScope?.institution_type === "high_school" && recommendationScope?.institution);
+  const plannerEligible = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && session?.user?.id && recommendationScope?.institution_type === "high_school" && recommendationScope?.institution);
   if (view === "college-planner" && plannerEligible) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlanner key={session.user.id} matches={matches} onBack={()=>setView("dashboard")} loadColleges={async (id)=>{
     if (!matches.some(m=>String(m.major_id)===String(id))) throw new Error("Select a recommended major.");
     const current=await refreshCompassUSession();
