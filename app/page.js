@@ -1059,7 +1059,12 @@ export default function Home() {
     );
   }
   const plannerEligible = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && session?.user?.id && recommendationScope?.institution_type === "high_school" && recommendationScope?.institution);
-  if (view === "college-planner" && plannerEligible) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlanner key={session.user.id} matches={matches} onBack={()=>setView("dashboard")} loadColleges={async (id)=>{
+  if (view === "college-planner" && plannerEligible) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlanner key={session.user.id} matches={matches} onBack={()=>setView("dashboard")} loadPlan={async()=>{
+    const records=await api(`/rest/v1/college_planner_records?user_id=eq.${encodeURIComponent(session.user.id)}&select=plan&limit=1`);
+    return records?.[0]?.plan||{};
+  }} savePlan={async(plan)=>{
+    await api("/rest/v1/college_planner_records?on_conflict=user_id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:session.user.id,plan,updated_at:new Date().toISOString()})});
+  }} loadColleges={async (id)=>{
     if (!matches.some(m=>String(m.major_id)===String(id))) throw new Error("Select a recommended major.");
     const current=await refreshCompassUSession();
     return loadCollegeDestinations(`${SUPABASE_URL}/rest/v1/institution_majors?major_id=eq.${encodeURIComponent(id)}&select=completions_total,award_levels,source_year,institutions(id,name,city,state,website,sector,highest_award_level)&order=completions_total.desc.nullslast,institution_id.asc`, {...baseHeaders,Authorization:`Bearer ${current.access_token}`});
