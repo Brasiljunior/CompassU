@@ -4,12 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import CollegePlanner from "./CollegePlanner";
 import { generateCompassUPdf } from "./pdfReport";
 
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://xvvgalifibyqwebasalx.supabase.co";
-const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" ? process.env.NEXT_PUBLIC_SUPABASE_URL : "";
+const SUPABASE_KEY = SUPABASE_URL ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : "";
 const baseHeaders = {
   apikey: SUPABASE_KEY,
   "Content-Type": "application/json",
