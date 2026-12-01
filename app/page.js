@@ -1058,6 +1058,8 @@ export default function Home() {
       </div>
     );
   }
+  const plannerTestEnabled = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co";
+  if (view === "college-planner-report" && plannerTestEnabled && session?.user?.id) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlannerReport onBack={()=>setView("dashboard")}/></div></div>;
   const plannerEligible = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && session?.user?.id && recommendationScope?.institution_type === "high_school" && recommendationScope?.institution);
   if (view === "college-planner" && plannerEligible) return <div><Nav session={session} onLogout={logout}/><div className="dashboard"><CollegePlanner key={session.user.id} matches={matches} onBack={()=>setView("dashboard")} loadPlan={async()=>{
     const records=await api(`/rest/v1/college_planner_records?user_id=eq.${encodeURIComponent(session.user.id)}&select=plan&limit=1`);
@@ -1073,6 +1075,7 @@ export default function Home() {
     <div>
       <Nav session={session} onLogout={logout} />
       <div className="dashboard">
+        {plannerTestEnabled && session?.user?.id && <CollegePlannerReportLink onOpen={()=>setView("college-planner-report")}/>}
         {plannerEligible && <div className="actionBar"><button className="btn ghost" onClick={()=>setView("dashboard")} aria-current="page">Assessment Results</button><button className="btn primary" onClick={()=>setView("college-planner")}>College Planner</button></div>}
         <div className="topbar dashboardHead">
           <div>
@@ -1635,4 +1638,15 @@ function Metric({ l, v }) {
       <b>{v}</b>
     </div>
   );
+}
+
+function CollegePlannerReportLink({onOpen}) {
+ const [allowed,setAllowed]=useState(false);
+ useEffect(()=>{let active=true;api("/rest/v1/rpc/college_planner_institution_summary",{method:"POST",body:"{}"}).then(rows=>{if(active)setAllowed(Array.isArray(rows)&&rows.length>0);}).catch(()=>{});return()=>{active=false;};},[]);
+ return allowed?<button className="btn ghost" onClick={onOpen}>Institutional College Planning</button>:null;
+}
+function CollegePlannerReport({onBack}) {
+ const [rows,setRows]=useState(null),[error,setError]=useState("");
+ useEffect(()=>{let active=true;api("/rest/v1/rpc/college_planner_institution_summary",{method:"POST",body:"{}"}).then(v=>{if(active)setRows(Array.isArray(v)?v:[]);}).catch(()=>{if(active)setError("Unable to load institutional planning data.");});return()=>{active=false;};},[]);
+ return <section className="card"><div className="topbar"><h1>Institutional College Planning</h1><button className="btn ghost" onClick={onBack}>Back</button></div><p className="muted">Verified high school student assignments only. Aggregate counts exclude personal financial details.</p>{error&&<p role="alert">{error}</p>}{!rows&&!error&&<p>Loading institutional analytics…</p>}{rows?.length===0&&<p>No authorized institutional reports are available.</p>}{rows?.map(r=><div className="compareItem" key={r.institution_id}><h2>{r.institution_name}</h2><p>Students with plans: <b>{r.students_with_plans}</b></p><p>Students with saved colleges: <b>{r.students_with_saved_colleges}</b></p><p>Students with submitted applications: <b>{r.students_with_submitted_applications}</b></p></div>)}</section>;
 }
