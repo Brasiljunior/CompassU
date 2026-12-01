@@ -685,29 +685,8 @@ export default function Home() {
   }
   async function emailResults(id = attemptId, silent = false) {
     if (!id) return null;
-    try {
-      const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/send-results-email`,
-        {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ attempt_id: id }),
-        },
-      );
-      const body = await response.json();
-      if (!response.ok)
-        throw new Error(body.error || "Unable to email results");
-      if (!silent)
-        setNotice(
-          body.sent
-            ? "Your CompassU roadmap has been sent. Check your inbox and keep exploring your direction."
-            : body.message || "Email delivery is not configured yet.",
-        );
-      return body;
-    } catch (error) {
-      if (!silent) setNotice(error.message);
-      return null;
-    }
+    if (!silent) setNotice("Test environment: results email delivery is disabled.");
+    return { sent: false, test_preview: true };
   }
   async function downloadPdf() {
     if (!matches.length) return;
