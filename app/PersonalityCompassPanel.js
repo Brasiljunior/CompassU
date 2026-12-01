@@ -1,12 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { calculatePersonalityCompass } from './personalityCompass';
 
 const SUPABASE_URL=process.env.NEXT_PUBLIC_SUPABASE_URL||'https://xvvgalifibyqwebasalx.supabase.co';
 const SUPABASE_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-';
 
 export default function PersonalityCompassPanel(){
+ const pathname=usePathname();
+ if(!pathname||pathname==='/admin'||pathname.startsWith('/admin/'))return null;
+ return <StudentPersonalityCompassPanel/>;
+}
+
+function StudentPersonalityCompassPanel(){
  const[traits,setTraits]=useState([]);
  useEffect(()=>{
   let cancelled=false;
