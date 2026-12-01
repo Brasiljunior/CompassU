@@ -48,11 +48,24 @@ export default function InviteOnlyAccessGuard() {
         }
       }
 
+      const signedIn = buttons.some(
+        (button) => button.closest("nav") && button.textContent?.trim() === "Log out",
+      );
+      const authHeading = (heading) =>
+        /^(Start your CompassU journey|Welcome back, explorer)$/i.test(heading?.textContent?.trim() || "");
+
+      for (const notice of document.querySelectorAll("#compassu-invite-only-notice")) {
+        if (signedIn || !authHeading(notice.closest(".panel")?.querySelector("h2"))) {
+          notice.remove();
+        }
+      }
+      if (signedIn) return;
+
       const panels = [...document.querySelectorAll(".panel")];
       for (const panel of panels) {
         if (panel.querySelector("#compassu-invite-only-notice")) continue;
         const heading = panel.querySelector("h2");
-        if (!heading || !/Start your CompassU journey|Welcome back, explorer/i.test(heading.textContent || "")) continue;
+        if (!authHeading(heading)) continue;
         const notice = document.createElement("div");
         notice.id = "compassu-invite-only-notice";
         notice.className = "notice";
