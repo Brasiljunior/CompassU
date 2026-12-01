@@ -2,12 +2,8 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://xvvgalifibyqwebasalx.supabase.co";
-const SUPABASE_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_PUBLIC_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 const readJson = async (response) => {
   try {
@@ -20,6 +16,7 @@ const readJson = async (response) => {
 
 export async function GET(request) {
   try {
+    if (SUPABASE_URL !== "https://myiusiynsdxsnwbtngad.supabase.co" || !SUPABASE_PUBLIC_KEY) return NextResponse.json({error:"Test database configuration required"},{status:503});
     const authorization = request.headers.get("authorization");
     if (!authorization)
       return NextResponse.json(
@@ -64,7 +61,8 @@ export async function GET(request) {
         institution: null,
         institution_id: null,
       });
-    const institutionType = association.institution_type || "high_school";
+    const institutionType = association.institution_type || null;
+    if (!institutionType) return NextResponse.json({mode:"open",institution_type:null,institution:association.institution,institution_id:null});
     if (institutionType === "high_school")
       return NextResponse.json({
         mode: "open",
