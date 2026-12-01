@@ -841,15 +841,6 @@ export default function Home() {
             </p>
             <div className="navActions">
               <button
-                className="btn primary"
-                onClick={() => {
-                  setView("auth");
-                  setAuthMode("signup");
-                }}
-              >
-                Start My Journey
-              </button>
-              <button
                 className="btn ghost"
                 onClick={() => {
                   setView("auth");
