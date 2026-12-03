@@ -2,7 +2,6 @@ import './globals.css';
 import './brand-refresh.css';
 import './wcag22-contrast.css';
 import MajorDescriptions from './MajorDescriptions';
-import CareerOverviewInjector from './CareerOverviewInjector';
 import AuthRedirectGuard from './AuthRedirectGuard';
 import LegalConsentEnhancer from './LegalConsentEnhancer';
 import AccessibilityEnhancer from './AccessibilityEnhancer';
@@ -30,7 +29,6 @@ export default function RootLayout({ children }) {
         {children}
         <PersonalityCompassPanel />
         <MajorDescriptions />
-        <CareerOverviewInjector />
         <ContactUs />
         <footer className="siteFooter" aria-label="CompassU legal links">
           <a href="/privacy">Privacy Notice</a>
