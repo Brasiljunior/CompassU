@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { generateCompassUPdf } from "./pdfReport";
+import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
 
 const SUPABASE_URL =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -201,7 +202,52 @@ export default function Home() {
     [collegeType, setCollegeType] = useState("ALL"),
     [favorites, setFavorites] = useState(new Set()),
     [compare, setCompare] = useState([]),
-    [jobLocation, setJobLocation] = useState("");
+    [jobLocation, setJobLocation] = useState(""),
+    [openingsSearch, setOpeningsSearch] = useState(null),
+    [openingsResult, setOpeningsResult] = useState(null);
+
+  useEffect(() => {
+    if (!openingsSearch || !careers.length) return;
+    const { location } = openingsSearch;
+    const controller = new AbortController();
+    const visibleCareers = careers.slice(0, 5);
+    Promise.all(visibleCareers.map(async ({ occupations }) => {
+      if (!occupations?.name) return {};
+      const params = new URLSearchParams({ occupation: occupations.name, location });
+      try {
+        const response = await fetch(`/api/local-career-openings?${params}`, {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (response.status === 422) return { message: data.error };
+        if (!response.ok) return { failed: true };
+        return { ...data, id: occupations.id };
+      } catch {
+        return { failed: true };
+      }
+    })).then((results) => {
+      if (controller.signal.aborted) return;
+      const projections = new Map(results
+        .filter((result) => result.available && Number.isFinite(result.annualOpenings))
+        .map((result) => [result.id, result]));
+      const area = results.find((result) => result.area)?.area;
+      let message = results.find((result) => result.message)?.message;
+      if (projections.size) {
+        message = `Showing available state projections for ${area}. Careers without a state figure show the U.S. figure.`;
+      } else if (!message) {
+        message = results.some((result) => result.failed)
+          ? "State projections could not be loaded. U.S. figures are shown. Try applying the location again."
+          : `State projections are unavailable for these careers${area ? ` in ${area}` : ""}. U.S. figures are shown.`;
+      }
+      setOpeningsResult({ search: openingsSearch, careers, projections, message });
+    });
+
+    return () => controller.abort();
+  }, [careers, openingsSearch]);
+
+  const currentOpenings = openingsResult?.search === openingsSearch &&
+    openingsResult.careers === careers ? openingsResult : null;
+
   async function loadRecommendationScope(current = session) {
     try {
       current = await refreshCompassUSession(current);
@@ -1227,21 +1273,34 @@ export default function Home() {
                 )}
                 <div className="card">
                   <div className="sectionTitle">Career Waypoints</div>
-                  <div className="jobSearchHead">
+                  <form className="jobSearchHead" onSubmit={(event) => {
+                    event.preventDefault();
+                    const location = jobLocation.trim();
+                    setOpeningsSearch(location ? { location } : null);
+                  }}>
                     <div>
                       <b>See where this path is hiring now</b>
                       <div className="small muted">
-                        Enter a city, state, ZIP code, or leave blank to search
-                        broadly. Live openings open on the selected job site.
+                        Enter a U.S. city, state, or ZIP code to see state
+                        projections. Use the links below to search live postings.
                       </div>
                     </div>
-                    <input
-                      className="jobLocation"
-                      aria-label="Job search location"
-                      placeholder="Job location (optional)"
-                      value={jobLocation}
-                      onChange={(e) => setJobLocation(e.target.value)}
-                    />
+                    <div className="jobLocationControls">
+                      <input
+                        className="jobLocation"
+                        aria-label="Job search location"
+                        placeholder="City, state, or ZIP"
+                        value={jobLocation}
+                        onChange={(e) => setJobLocation(e.target.value)}
+                      />
+                      <button className="btn tiny primary" type="submit" disabled={!careers.length}>
+                        Apply Location
+                      </button>
+                    </div>
+                  </form>
+                  <div className="small jobLocationStatus" role="status">
+                    {openingsSearch && (currentOpenings?.message ||
+                      (careers.length > 0 && `Loading state projections for ${openingsSearch.location}…`))}
                   </div>
                   {careers.length === 0 ? (
                     <div className="muted">
@@ -1250,9 +1309,10 @@ export default function Home() {
                       career link.
                     </div>
                   ) : (
-                    careers.slice(0, 8).map((row) => {
+                    careers.slice(0, 5).map((row) => {
                       const o = row.occupations || {},
                         open = openCareer === o.id;
+                      const projection = currentOpenings?.projections.get(o.id);
                       return (
                         <div className="career" key={o.id}>
                           <button
@@ -1273,6 +1333,7 @@ export default function Home() {
                                     ? ` · ${o.outlook_percent}% projected growth`
                                     : ""}
                                 </div>
+                                <div className="careerOverview">{getCareerDescription(o.name)}</div>
                               </div>
                               <span>{open ? "−" : "+"}</span>
                             </div>
@@ -1284,12 +1345,12 @@ export default function Home() {
                                 v={o.typical_education || "Unavailable"}
                               />
                               <Metric
-                                l="Annual openings"
-                                v={
-                                  o.annual_openings != null
-                                    ? Number(o.annual_openings).toLocaleString()
-                                    : "Unavailable"
-                                }
+                                l={projection
+                                  ? `State projected annual openings — ${projection.area}`
+                                  : "U.S. average annual openings"}
+                                v={(projection?.annualOpenings ?? o.annual_openings) != null
+                                  ? Number(projection?.annualOpenings ?? o.annual_openings).toLocaleString()
+                                  : "Unavailable"}
                               />
                               <Metric
                                 l="Projection period"
@@ -1344,6 +1405,10 @@ export default function Home() {
                       );
                     })
                   )}
+                  <div className="small muted jobDisclaimer">
+                    {careerDescriptionNote} U.S. projections are from the Bureau of Labor
+                    Statistics. State projections are from Projections Central.
+                  </div>
                   <div className="small muted jobDisclaimer">
                     Job openings, salaries, and availability on third-party
                     sites change frequently. CompassU provides search links for
