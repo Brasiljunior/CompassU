@@ -1,7 +1,9 @@
 import {readFile,writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
 import {extractCourseCandidates} from "../lib/extractCatalogCandidates.mjs";
-const [input,output]=process.argv.slice(2);
+import {extractCourseDescriptionEvidence} from "../lib/extractCourseDescriptionEvidence.mjs";
+const [input,output,mode]=process.argv.slice(2);
+if(mode && mode!=="--single-course")throw Error("Unknown extraction mode");
 if(!input||!output)throw Error("Usage: node scripts/extract-catalog.mjs catalog-file candidates.json");
 const metadata=JSON.parse(await readFile(input+".metadata.json","utf8"));
 let text;
@@ -12,5 +14,5 @@ if(metadata.contentType.startsWith("application/pdf")){
 }else throw Error("Unsupported catalog content type");
 if(!text.trim())throw Error("No extractable text; scanned PDFs require separate review");
 const result=extractCourseCandidates(text);
-await writeFile(output,JSON.stringify({...result,source:metadata},null,2),{flag:"wx"});
+await writeFile(output,JSON.stringify({...result,...(mode==="--single-course"?{descriptionEvidence:extractCourseDescriptionEvidence(text)}:{}),source:metadata},null,2),{flag:"wx"});
 console.log("Extracted "+result.courses.length+" unreviewed course candidates");
