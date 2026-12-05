@@ -67,14 +67,16 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       line(map.programName+" | "+map.degree,14,true);
       line("Catalog: "+map.catalogYear+" | Credits: "+map.totalCredits+" | "+map.terms.length+" academic terms | "+(pace==="part"?"Part-time":"Full-time"));
       for(const term of map.terms){
-        if(y>245){doc.addPage();y=18;}
+        const estimatedHeight=14+term.courses.reduce((n,c)=>n+8+((c.prerequisites||[]).length?7:0)+Math.max(0,Math.ceil((c.code.length+c.title.length)/85)-1)*7,0);
+        if(y+estimatedHeight>272){doc.addPage();y=18;}
         y+=4;doc.setFillColor(color);doc.roundedRect(15,y-4,180,9,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(255,255,255);doc.text(term.name+" | "+term.courses.reduce((n,c)=>n+c.credits,0)+" credits",19,y+2);y+=10;
         for(const course of term.courses) {
           if(y>270){doc.addPage();y=18;}doc.setDrawColor(120);doc.rect(15,y-3,3,3);line("    "+course.code+" - "+course.title+" ("+course.credits+" credits)");
           if(course.prerequisites && (!Array.isArray(course.prerequisites) || course.prerequisites.length)) line("Prerequisites: "+(Array.isArray(course.prerequisites)?course.prerequisites.join(", "):String(course.prerequisites)),9);
         }
       }
-      y+=4;line("Official catalog: "+map.sourceUrl);
+      if(y>240){doc.addPage();y=18;}
+      y+=4;doc.setFontSize(11);doc.setTextColor(7,53,91);doc.textWithLink("Open official academic catalog",15,y,{url:map.sourceUrl});y+=7;line(map.sourceUrl,9);
       if(map.status==="catalog-sample") for(const assumption of map.assumptions||[]) line("Planning assumption: "+assumption,10);
       line("Confirm summer course availability with your academic advisor.",10);line(SAMPLE_NOTICE);
       for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(90);doc.text("CompassU | "+map.institutionName,15,287);doc.text(p+" / "+doc.getNumberOfPages(),195,287,{align:"right"});}
