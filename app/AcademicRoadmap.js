@@ -24,7 +24,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const [pace,setPace]=useState("full");
   const preparedRecords=records.flatMap(record=>{
     if(!record || !Array.isArray(record.courses)) return record?[record]:[];
-    try { return [generateAcademicRoadmap(record,pace==="part"?{targetCredits:9,maxCredits:11,maxTerms:24}:{targetCredits:15,maxCredits:18,maxTerms:12})]; }
+    try { return [generateAcademicRoadmap(record,pace==="part"?{targetCredits:9,maxCredits:11,maxTerms:24}:{targetCredits:12,maxCredits:12,maxTerms:24,yearRound:true})]; }
     catch { return []; }
   });
   const maps = preparedRecords.filter(r => institutionId && programId &&
@@ -65,7 +65,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       line(map.institutionName,14,true);
       doc.setFillColor(color);doc.roundedRect(15,y-4,180,15,2,2,"F");doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(255,255,255);doc.text("Your Academic Map",20,y+5);y+=19;
       line(map.programName+" | "+map.degree,14,true);
-      line("Catalog: "+map.catalogYear+" | Credits: "+map.totalCredits+" | "+map.terms.length+" semesters | "+(pace==="part"?"Part-time":"Full-time"));
+      line("Catalog: "+map.catalogYear+" | Credits: "+map.totalCredits+" | "+map.terms.length+" academic terms | "+(pace==="part"?"Part-time":"Full-time"));
       for(const term of map.terms){
         if(y>245){doc.addPage();y=18;}
         y+=4;doc.setFillColor(color);doc.roundedRect(15,y-4,180,9,1,1,"F");doc.setFont("helvetica","bold");doc.setFontSize(12);doc.setTextColor(255,255,255);doc.text(term.name+" | "+term.courses.reduce((n,c)=>n+c.credits,0)+" credits",19,y+2);y+=10;
@@ -76,7 +76,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       }
       y+=4;line("Official catalog: "+map.sourceUrl);
       if(map.status==="catalog-sample") for(const assumption of map.assumptions||[]) line("Planning assumption: "+assumption,10);
-      line(SAMPLE_NOTICE);
+      line("Confirm summer course availability with your academic advisor.",10);line(SAMPLE_NOTICE);
       for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(90);doc.text("CompassU | "+map.institutionName,15,287);doc.text(p+" / "+doc.getNumberOfPages(),195,287,{align:"right"});}
       doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+(map.pathwayKey||"general")+".pdf");
     } catch {setError("Unable to generate the PDF. Please try again.");}
@@ -94,7 +94,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         </div>
       </div>
       <h3>{programName} — Sample Academic Map</h3>
-      {records.some(r=>Array.isArray(r?.courses))&&<label>Study pace <select value={pace} onChange={e=>setPace(e.target.value)}><option value="full">Full-time</option><option value="part">Part-time</option></select></label>}
+      {records.some(r=>Array.isArray(r?.courses))&&<label>Study pace <select value={pace} onChange={e=>setPace(e.target.value)}><option value="full">Full-time (Fall 12 / Spring 12 / Summer 6)</option><option value="part">Part-time</option></select></label>}
       {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A catalog-based sample academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         {maps.length>1&&<label>Choose academic pathway <select value={map.catalogYear+":"+(map.pathwayKey||"general")} onChange={e=>setSelectedPath(e.target.value)}>{maps.map(r=><option key={r.catalogYear+":"+(r.pathwayKey||"general")} value={r.catalogYear+":"+(r.pathwayKey||"general")}>{r.programName} — {r.degree} ({r.catalogYear})</option>)}</select></label>}
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
@@ -102,7 +102,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         {map.terms.map((term,i)=><div key={i} style={{marginBottom:12,border:"1px solid #d5dfe5",borderRadius:10,padding:12,background:"#f5f8fa"}}><b style={{display:"block",background:color,color:"#fff",padding:8,borderRadius:6}}>{term.name} · {term.courses.reduce((n,c)=>n+c.credits,0)} credits</b><ul>{term.courses.map((c,j)=><li key={j}><label><input type="checkbox" checked={!!done[i+":"+j]} onChange={e=>{const checked=e.target.checked;setCompleted(prev=>({...prev,[progressKey]:{...prev[progressKey],[i+":"+j]:checked}}));}}/> {c.code} — {c.title} ({c.credits} credits)</label>{(Array.isArray(c.prerequisites)?c.prerequisites.length>0:!!c.prerequisites)&&<div className="small muted">Prerequisites: {Array.isArray(c.prerequisites)?c.prerequisites.join(", "):String(c.prerequisites)}</div>}</li>)}</ul></div>)}
         <a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>
         {map.status==="catalog-sample"&&<div className="small muted"><b>Planning assumptions</b><ul>{map.assumptions.map((a,i)=><li key={i}>{a}</li>)}</ul></div>}
-        <p className="small muted">{SAMPLE_NOTICE}</p>
+        <p className="small muted">Confirm summer course availability with your academic advisor.</p><p className="small muted">{SAMPLE_NOTICE}</p>
       </>}
     </section>}
   </div>;
