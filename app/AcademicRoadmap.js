@@ -59,8 +59,11 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       line("Catalog: "+map.catalogYear+" | Credits: "+map.totalCredits);
       for(const term of map.terms){
         if(y>245){doc.addPage();y=18;}
-        y+=4;line(term.name,13,true);
-        for(const course of term.courses) line(course.code+" - "+course.title+" ("+course.credits+" credits)");
+        y+=4;line(term.name+" | "+term.courses.reduce((n,c)=>n+c.credits,0)+" credits",13,true);
+        for(const course of term.courses) {
+          line(course.code+" - "+course.title+" ("+course.credits+" credits)");
+          if(course.prerequisites && (!Array.isArray(course.prerequisites) || course.prerequisites.length)) line("Prerequisites: "+(Array.isArray(course.prerequisites)?course.prerequisites.join(", "):String(course.prerequisites)),9);
+        }
       }
       y+=4;line("Official catalog: "+map.sourceUrl);
       line("Review this plan with your academic advisor. Course availability and individual requirements may vary.");
