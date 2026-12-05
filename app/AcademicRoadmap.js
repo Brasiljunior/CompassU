@@ -48,7 +48,14 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       const { jsPDF } = await import("jspdf");
       const doc = new jsPDF();
       let y = 16;
-      drawCompassUBrand(doc,{x:15,y:10,size:12});
+      try {
+        const image = new Image();
+        await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src="/compassu-logo-v2.svg";});
+        const canvas=document.createElement("canvas");canvas.width=1520;canvas.height=440;
+        const ctx=canvas.getContext("2d");if(!ctx)throw Error("Logo canvas unavailable");
+        ctx.drawImage(image,0,0,canvas.width,canvas.height);
+        doc.addImage(canvas.toDataURL("image/png"),"PNG",15,9,69,20);
+      } catch { drawCompassUBrand(doc,{x:15,y:10,size:12}); }
       if (logo) {
         const info = doc.getImageProperties(logo);
         const scale = Math.min(42/info.width,18/info.height);
@@ -91,7 +98,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     {error && <p role="alert">{error}</p>}
     {open && <section className="card" aria-label={"Academic map for "+programName} style={{marginTop:10}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderBottom:"3px solid "+color,paddingBottom:10}}>
-        <b style={{color:"#07355b"}}>CompassU</b>
+        <img src="/compassu-logo-v2.svg" alt="CompassU" style={{width:200,maxWidth:"100%",height:"auto"}}/>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
           {logo && <img src={logo} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
           <b>{institutionName}</b>
