@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {validateAcademicRoadmap,academicRoadmaps} from "../../lib/academicRoadmaps.mjs";
+import {validateAcademicRoadmap} from "../../lib/academicRoadmaps.mjs";
 export default function AcademicRoadmapAdmin({token}){
  const [open,setOpen]=useState(false),[draft,setDraft]=useState(""),[record,setRecord]=useState(null),[errors,setErrors]=useState([]);
  const [saved,setSaved]=useState([]),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
@@ -20,6 +20,19 @@ export default function AcademicRoadmapAdmin({token}){
    setNotice("Roadmap saved as "+status+".");await refresh();
   }catch(e){setErrors([e.message]);}finally{setBusy(false);}
  }
+ function changeBrand(patch){
+  if(!record)return;
+  const next={...record,branding:{...record.branding,...patch}};
+  setRecord(next);setDraft(JSON.stringify(next,null,2));setNotice("");
+ }
+ function uploadLogo(e){
+  const f=e.target.files?.[0];if(!f)return;
+  if(!["image/png","image/jpeg"].includes(f.type)||f.size>500000){setErrors(["Choose a PNG or JPEG logo under 500 KB."]);return;}
+  const reader=new FileReader();
+  reader.onload=()=>{changeBrand({logoData:String(reader.result)});setErrors([]);};
+  reader.onerror=()=>setErrors(["Unable to read logo."]);
+  reader.readAsDataURL(f);
+ }
  function inspect(){
   try{const r=JSON.parse(draft);const issues=validateAcademicRoadmap(r);setErrors(issues);setRecord(issues.length?null:r);}
   catch{setRecord(null);setErrors(["Invalid JSON document"]);}
@@ -30,7 +43,13 @@ export default function AcademicRoadmapAdmin({token}){
  <label>Upload JSON <input type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;setRecord(null);setErrors([]);if(f.size>2000000){setErrors(["File exceeds 2 MB"]);return;}setDraft(await f.text());}}/></label>
  <button className="btn ghost" onClick={inspect}>Validate and preview</button>
  {errors.length>0&&<ul role="alert">{errors.map((v,i)=><li key={i}>{v}</li>)}</ul>}
- {record&&<div><button className="btn ghost" disabled={busy} onClick={()=>save("draft")}>Save draft</button> <button className="btn ghost" disabled={busy} onClick={()=>save("published")}>Approve and publish</button> <button className="btn ghost" disabled={busy} onClick={()=>save("archived")}>Archive</button><h3>{record.institutionName} — {record.programName}</h3><p>{record.degree} · {record.catalogYear} · {record.totalCredits} credits</p><p>Structural checks passed. Official source and logo authorization still require human review.</p><a href={record.sourceUrl} target="_blank" rel="noopener noreferrer">Review catalog source</a>{record.terms.map((t,i)=><div key={i}><b>{t.name}</b><ul>{t.courses.map((c,j)=><li key={j}>{c.code} — {c.title} ({c.credits})</li>)}</ul></div>)}</div>}
+ {record&&<div><button className="btn ghost" disabled={busy} onClick={()=>save("draft")}>Save draft</button> <button className="btn ghost" disabled={busy} onClick={()=>save("published")}>Approve and publish</button> <button className="btn ghost" disabled={busy} onClick={()=>save("archived")}>Archive</button><h3>{record.institutionName} — {record.programName}</h3><p>{record.degree} · {record.catalogYear} · {record.totalCredits} credits</p><fieldset style={{margin:"12px 0",padding:12}}><legend>Institutional co-branding</legend>
+ <p>Use only an authorized institutional logo and official colors.</p>
+ <label>Primary color <input type="color" value={/^#[0-9a-f]{6}$/i.test(record.branding?.primaryColor||"")?record.branding.primaryColor:"#07355b"} onChange={e=>changeBrand({primaryColor:e.target.value})}/></label>
+ <label>Institution logo <input type="file" accept="image/png,image/jpeg" onChange={uploadLogo}/></label>
+ <button type="button" className="btn ghost" onClick={()=>changeBrand({logoData:""})}>Remove logo</button>
+ <div style={{display:"flex",gap:16,alignItems:"center",padding:12,borderBottom:"3px solid "+(/^#[0-9a-f]{6}$/i.test(record.branding?.primaryColor||"")?record.branding.primaryColor:"#07355b")}}><b>CompassU</b>{/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(record.branding?.logoData||"")&&<img alt="Institution logo preview" src={record.branding.logoData} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}}/>}<b>{record.institutionName}</b></div>
+ </fieldset><p>Structural checks passed. Official source and logo authorization still require human review.</p><a href={record.sourceUrl} target="_blank" rel="noopener noreferrer">Review catalog source</a>{record.terms.map((t,i)=><div key={i}><b>{t.name}</b><ul>{t.courses.map((c,j)=><li key={j}>{c.code} — {c.title} ({c.credits})</li>)}</ul></div>)}</div>}
  </>}
  </section>;
 }
