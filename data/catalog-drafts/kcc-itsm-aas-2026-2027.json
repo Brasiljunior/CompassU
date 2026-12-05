@@ -62,5 +62,29 @@
     "Resolve internal institution and major identifiers.",
     "Higher level mathematics substitution allowed.",
     "Do not use suggested course sequence."
+  ],
+  "courseVerification": [
+    {
+      "code": "ITSM 1113",
+      "credits": 3,
+      "prerequisiteStatus": "none-listed",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1113"
+    },
+    {
+      "code": "ITSM 1203",
+      "credits": 3,
+      "prerequisiteStatus": "none-listed",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1203"
+    },
+    {
+      "code": "ITSM 1163",
+      "credits": 3,
+      "prerequisiteStatus": "recommended-only",
+      "recommendedPriorCourses": [
+        "ITSM 1203",
+        "ITSM 1303"
+      ],
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1163"
+    }
   ]
 }
