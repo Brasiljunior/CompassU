@@ -1,0 +1,178 @@
+{
+  "institutionName": "Kankakee Community College",
+  "programName": "Information Technology",
+  "degree": "AAS",
+  "catalogYear": "2026-2027",
+  "sourceUrl": "https://catalog.kcc.edu/information-technology/associate-of-applied-science/information-technology",
+  "verifiedAt": "2026-12-05",
+  "status": "catalog-sample",
+  "pathwayKey": "general",
+  "totalCredits": 61,
+  "assumptions": [
+    "Five approved electives selected for broad IT exploration; other options exist.",
+    "Course availability and individual prerequisites have not been exhaustively checked; empty dependency lists do not certify eligibility.",
+    "Sequence is illustrative and independently prioritized by CompassU."
+  ],
+  "courses": [
+    {
+      "code": "ITSM 1203",
+      "title": "IT Fundamentals",
+      "credits": 3,
+      "priority": 1,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "COSC 1513",
+      "title": "Introduction to Information Processing",
+      "credits": 3,
+      "priority": 2,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ENGL 1613",
+      "title": "English I",
+      "credits": 3,
+      "priority": 3,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1303",
+      "title": "Programming Logic",
+      "credits": 3,
+      "priority": 4,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MATH 1103",
+      "title": "Technical Mathematics",
+      "credits": 3,
+      "priority": 5,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1213",
+      "title": "IT Systems and Hardware",
+      "credits": 3,
+      "priority": 6,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "COMM 1553",
+      "title": "Introductory Speech",
+      "credits": 3,
+      "priority": 7,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1113",
+      "title": "Web Development - HTML5 and CSS",
+      "credits": 3,
+      "priority": 8,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1013",
+      "title": "AI Basics & Prompting",
+      "credits": 3,
+      "priority": 9,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1423",
+      "title": "Modern Operating Systems",
+      "credits": 3,
+      "priority": 10,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1223",
+      "title": "IT Systems and Management",
+      "credits": 3,
+      "priority": 11,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1243",
+      "title": "Networking Technologies",
+      "credits": 3,
+      "priority": 12,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "PSCI 1114",
+      "title": "Applied Technical Science",
+      "credits": 4,
+      "priority": 13,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1163",
+      "title": "Database Design & Implementation",
+      "credits": 3,
+      "priority": 14,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1323",
+      "title": "Python",
+      "credits": 3,
+      "priority": 15,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1253",
+      "title": "Cyber Security Fundamentals",
+      "credits": 3,
+      "priority": 16,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "COMM 1603",
+      "title": "Organizational Communication",
+      "credits": 3,
+      "priority": 17,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1033",
+      "title": "AI Workplace Applications",
+      "credits": 3,
+      "priority": 18,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1043",
+      "title": "AI & Big Data: Concepts & Ethics",
+      "credits": 3,
+      "priority": 19,
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "ITSM 1143",
+      "title": "Web Principles and User Experience",
+      "credits": 3,
+      "priority": 20,
+      "prerequisites": [],
+      "corequisites": []
+    }
+  ]
+}
