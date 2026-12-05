@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import CollegePlanner from "./CollegePlanner";
 import { generateCompassUPdf } from "./pdfReport";
+import AcademicRoadmap from "./AcademicRoadmap";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" ? process.env.NEXT_PUBLIC_SUPABASE_URL : "";
 const SUPABASE_KEY = SUPABASE_URL ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : "";
@@ -1426,6 +1427,7 @@ export default function Home() {
                                   <span className="collegeTypeTag">
                                     {program.alignment_label}
                                   </span>
+                                  {process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} />}
                                   {program.completions_total != null && (
                                     <div className="muted">
                                       {Number(program.completions_total).toLocaleString()} recent completions
@@ -1506,7 +1508,8 @@ export default function Home() {
                                     <div key={program.id} className="small" style={{ marginTop: 8 }}>
                                       <b>{program.name}</b>{" "}
                                       <span className="collegeTypeTag">{program.alignment_label}</span>
-                                      {program.completions_total != null && (
+                                      {process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} />}
+                                  {program.completions_total != null && (
                                         <div className="muted">
                                           {Number(program.completions_total).toLocaleString()} recent completions
                                         </div>
