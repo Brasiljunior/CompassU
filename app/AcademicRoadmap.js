@@ -75,6 +75,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         }
       }
       y+=4;line("Official catalog: "+map.sourceUrl);
+      if(map.status==="catalog-sample") for(const assumption of map.assumptions||[]) line("Planning assumption: "+assumption,10);
       line(SAMPLE_NOTICE);
       doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+(map.pathwayKey||"general")+".pdf");
     } catch {setError("Unable to generate the PDF. Please try again.");}
@@ -99,6 +100,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         <div style={{margin:"12px 0"}}><b>My planning progress</b><p>{earned} of {map.totalCredits} credits marked complete</p><progress max={map.totalCredits} value={earned} style={{width:"100%"}}/><p className="small muted">Self-reported for this session only. Not an official transcript or degree audit.</p></div>
         {map.terms.map((term,i)=><div key={i} style={{marginBottom:12}}><b>{term.name} · {term.courses.reduce((n,c)=>n+c.credits,0)} credits</b><ul>{term.courses.map((c,j)=><li key={j}><label><input type="checkbox" checked={!!done[i+":"+j]} onChange={e=>{const checked=e.target.checked;setCompleted(prev=>({...prev,[progressKey]:{...prev[progressKey],[i+":"+j]:checked}}));}}/> {c.code} — {c.title} ({c.credits} credits)</label>{c.prerequisites&&<div className="small muted">Prerequisites: {Array.isArray(c.prerequisites)?c.prerequisites.join(", "):String(c.prerequisites)}</div>}</li>)}</ul></div>)}
         <a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>
+        {map.status==="catalog-sample"&&<div className="small muted"><b>Planning assumptions</b><ul>{map.assumptions.map((a,i)=><li key={i}>{a}</li>)}</ul></div>}
         <p className="small muted">{SAMPLE_NOTICE}</p>
       </>}
     </section>}
