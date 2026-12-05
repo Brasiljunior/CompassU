@@ -85,6 +85,27 @@
         "ITSM 1303"
       ],
       "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1163"
+    },
+    {
+      "code": "ITSM 1213",
+      "credits": 3,
+      "prerequisiteStatus": "recommended-only",
+      "note": "Basic computer and internet proficiency recommended.",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1213"
+    },
+    {
+      "code": "ITSM 1223",
+      "credits": 3,
+      "prerequisiteStatus": "recommended-only",
+      "note": "Basic computer and internet proficiency recommended.",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1223"
+    },
+    {
+      "code": "ITSM 1243",
+      "credits": 3,
+      "prerequisiteStatus": "external-competency",
+      "note": "Computer and internet proficiency required; networking familiarity recommended.",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1243"
     }
   ]
 }
