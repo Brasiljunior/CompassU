@@ -106,6 +106,19 @@
       "prerequisiteStatus": "external-competency",
       "note": "Computer and internet proficiency required; networking familiarity recommended.",
       "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1243"
+    },
+    {
+      "code": "ITSM 1253",
+      "credits": 3,
+      "prerequisiteStatus": "external-competency",
+      "note": "Operational PC, software and internet knowledge required; basic networking strongly recommended.",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1253"
+    },
+    {
+      "code": "ITSM 1423",
+      "credits": 3,
+      "prerequisiteStatus": "none-listed",
+      "sourceUrl": "https://catalog.kcc.edu/information-technology/itsm-1423"
     }
   ]
 }
