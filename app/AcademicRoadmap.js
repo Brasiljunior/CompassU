@@ -23,6 +23,10 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
   const [selectedPath,setSelectedPath]=useState("");
   const map = maps.find(r=>r.catalogYear+":"+(r.pathwayKey||"general")===selectedPath)||maps[0];
+  const [completed,setCompleted]=useState({});
+  const progressKey=map ? [institutionId,programId,map.catalogYear,map.pathwayKey||"general"].join(":") : "";
+  const done=completed[progressKey]||{};
+  const earned=map?map.terms.reduce((sum,t,i)=>sum+t.courses.reduce((n,c,j)=>n+(done[i+":"+j]?c.credits:0),0),0):0;
   const branding = institutionBrand || map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
   const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : null;
@@ -79,7 +83,8 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         {maps.length>1&&<label>Choose academic pathway <select value={map.catalogYear+":"+(map.pathwayKey||"general")} onChange={e=>setSelectedPath(e.target.value)}>{maps.map(r=><option key={r.catalogYear+":"+(r.pathwayKey||"general")} value={r.catalogYear+":"+(r.pathwayKey||"general")}>{r.programName} — {r.degree} ({r.catalogYear})</option>)}</select></label>}
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
-        {map.terms.map((term,i)=><div key={i} style={{marginBottom:12}}><b>{term.name}</b><ul>{term.courses.map((c,j)=><li key={j}>{c.code} — {c.title} ({c.credits} credits)</li>)}</ul></div>)}
+        <div style={{margin:"12px 0"}}><b>My planning progress</b><p>{earned} of {map.totalCredits} credits marked complete</p><progress max={map.totalCredits} value={earned} style={{width:"100%"}}/><p className="small muted">Self-reported for this session only. Not an official transcript or degree audit.</p></div>
+        {map.terms.map((term,i)=><div key={i} style={{marginBottom:12}}><b>{term.name} · {term.courses.reduce((n,c)=>n+c.credits,0)} credits</b><ul>{term.courses.map((c,j)=><li key={j}><label><input type="checkbox" checked={!!done[i+":"+j]} onChange={e=>{const checked=e.target.checked;setCompleted(prev=>({...prev,[progressKey]:{...prev[progressKey],[i+":"+j]:checked}}));}}/> {c.code} — {c.title} ({c.credits} credits)</label>{c.prerequisites&&<div className="small muted">Prerequisites: {Array.isArray(c.prerequisites)?c.prerequisites.join(", "):String(c.prerequisites)}</div>}</li>)}</ul></div>)}
         <a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>
         <p className="small muted">Review this plan with your academic advisor.</p>
       </>}
