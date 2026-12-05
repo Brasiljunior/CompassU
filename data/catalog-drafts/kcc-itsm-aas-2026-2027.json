@@ -1,0 +1,66 @@
+{
+  "institutionName": "Kankakee Community College",
+  "catalogYear": "2026-2027",
+  "programName": "Information Technology",
+  "degree": "AAS",
+  "externalProgramCode": "ITSM.AAS.V11",
+  "sourceUrl": "https://catalog.kcc.edu/information-technology/associate-of-applied-science/information-technology",
+  "courseSourceUrl": "https://catalog.kcc.edu/information-technology",
+  "status": "draft",
+  "totalCredits": 61,
+  "requiredGroups": [
+    {
+      "name": "Program-specific",
+      "credits": 30,
+      "codes": [
+        "ITSM 1113",
+        "ITSM 1163",
+        "ITSM 1203",
+        "ITSM 1213",
+        "ITSM 1223",
+        "ITSM 1243",
+        "ITSM 1253",
+        "ITSM 1303",
+        "ITSM 1423",
+        "COSC 1513"
+      ]
+    },
+    {
+      "name": "General education",
+      "credits": 16,
+      "codes": [
+        "COMM 1553",
+        "COMM 1603",
+        "ENGL 1613",
+        "MATH 1103",
+        "PSCI 1114"
+      ]
+    }
+  ],
+  "electiveGroups": [
+    {
+      "credits": 15,
+      "choose": 5,
+      "codes": [
+        "ITSM 1013",
+        "ITSM 1033",
+        "ITSM 1043",
+        "ITSM 1143",
+        "ITSM 1153",
+        "ITSM 1313",
+        "ITSM 1323",
+        "ITSM 2113",
+        "ITSM 2123",
+        "ITSM 2313",
+        "ITSM 2333",
+        "ITSM 2433"
+      ]
+    }
+  ],
+  "reviewNotes": [
+    "Verify individual course dependencies and credit values before generation.",
+    "Resolve internal institution and major identifiers.",
+    "Higher level mathematics substitution allowed.",
+    "Do not use suggested course sequence."
+  ]
+}
