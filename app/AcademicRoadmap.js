@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { validateAcademicRoadmap } from "../lib/academicRoadmaps.mjs";
+import { generateAcademicRoadmap } from "../lib/generateAcademicRoadmap.mjs";
 import { drawCompassUBrand } from "./pdfBrand";
 
 export default function AcademicRoadmap({institutionId, institutionName, programId, programName, token}) {
@@ -18,13 +19,19 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding?institution_id=eq."+encodeURIComponent(institutionId)+"&select=primary_color,logo_data",{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted&&rows[0])setInstitutionBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});}).catch(()=>{});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
-  const maps = records.filter(r => institutionId && programId &&
+  const [pace,setPace]=useState("full");
+  const preparedRecords=records.flatMap(record=>{
+    if(!record || !Array.isArray(record.courses)) return record?[record]:[];
+    try { return [generateAcademicRoadmap(record,pace==="part"?{targetCredits:9,maxCredits:11,maxTerms:24}:{targetCredits:15,maxCredits:18,maxTerms:12})]; }
+    catch { return []; }
+  });
+  const maps = preparedRecords.filter(r => institutionId && programId &&
     String(r.institutionId) === String(institutionId) && String(r.programId) === String(programId) &&
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
   const [selectedPath,setSelectedPath]=useState("");
   const map = maps.find(r=>r.catalogYear+":"+(r.pathwayKey||"general")===selectedPath)||maps[0];
   const [completed,setCompleted]=useState({});
-  const progressKey=map ? [institutionId,programId,map.catalogYear,map.pathwayKey||"general"].join(":") : "";
+  const progressKey=map ? [institutionId,programId,map.catalogYear,map.pathwayKey||"general",pace].join(":") : "";
   const done=completed[progressKey]||{};
   const earned=map?map.terms.reduce((sum,t,i)=>sum+t.courses.reduce((n,c,j)=>n+(done[i+":"+j]?c.credits:0),0),0):0;
   const branding = institutionBrand || map?.branding || {};
@@ -66,6 +73,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         }
       }
       y+=4;line("Official catalog: "+map.sourceUrl);
+      if(map.planningStatus==="generated") line("Developed by CompassU from the institutional academic catalog. Suggested planning sequence, not an official institutional degree audit.");
       line("Review this plan with your academic advisor. Course availability and individual requirements may vary.");
       doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+(map.pathwayKey||"general")+".pdf");
     } catch {setError("Unable to generate the PDF. Please try again.");}
@@ -83,6 +91,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         </div>
       </div>
       <h3>{programName}</h3>
+      {records.some(r=>Array.isArray(r?.courses))&&<label>Study pace <select value={pace} onChange={e=>setPace(e.target.value)}><option value="full">Full-time</option><option value="part">Part-time</option></select></label>}
       {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         {maps.length>1&&<label>Choose academic pathway <select value={map.catalogYear+":"+(map.pathwayKey||"general")} onChange={e=>setSelectedPath(e.target.value)}>{maps.map(r=><option key={r.catalogYear+":"+(r.pathwayKey||"general")} value={r.catalogYear+":"+(r.pathwayKey||"general")}>{r.programName} — {r.degree} ({r.catalogYear})</option>)}</select></label>}
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
