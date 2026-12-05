@@ -1,12 +1,22 @@
 "use client";
-import { useState } from "react";
-import { academicRoadmaps, validateAcademicRoadmap } from "../lib/academicRoadmaps.mjs";
+import { useEffect, useState } from "react";
+import { validateAcademicRoadmap } from "../lib/academicRoadmaps.mjs";
 import { drawCompassUBrand } from "./pdfBrand";
 
-export default function AcademicRoadmap({institutionId, institutionName, programId, programName}) {
+export default function AcademicRoadmap({institutionId, institutionName, programId, programName, token}) {
   const [open,setOpen] = useState(false);
   const [error,setError] = useState("");
-  const maps = academicRoadmaps.filter(r => institutionId && programId &&
+  const [records,setRecords]=useState([]);
+  const [loading,setLoading]=useState(false);
+  useEffect(()=>{
+    setRecords([]);setError("");
+    if(!token||!institutionId||!programId)return;
+    const controller=new AbortController();setLoading(true);
+    const query=new URLSearchParams({select:"curriculum",institution_id:"eq."+institutionId,program_id:"eq."+programId,publication_status:"eq.published",order:"catalog_year.desc"});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmaps?"+query,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(async r=>{if(!r.ok)throw Error("Unable to load academic map.");return r.json();}).then(rows=>{if(!controller.signal.aborted)setRecords(rows.map(r=>r.curriculum));}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return ()=>controller.abort();
+  },[token,institutionId,programId]);
+  const maps = records.filter(r => institutionId && programId &&
     String(r.institutionId) === String(institutionId) && String(r.programId) === String(programId) &&
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
   const map = maps[0];
@@ -63,7 +73,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         </div>
       </div>
       <h3>{programName}</h3>
-      {!map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
+      {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
         {map.terms.map((term,i)=><div key={i} style={{marginBottom:12}}><b>{term.name}</b><ul>{term.courses.map((c,j)=><li key={j}>{c.code} — {c.title} ({c.credits} credits)</li>)}</ul></div>)}
         <a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>
