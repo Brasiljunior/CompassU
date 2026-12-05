@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {resolveElectiveGroups} from "../lib/resolveCatalogElectives.mjs";
+const groups=[{id:"technical",choose:2,credits:6,options:[{code:"IT 101",credits:3},{code:"IT 102",credits:3},{code:"IT 103",credits:4}]}];
+test("resolves eligible electives",()=>assert.equal(resolveElectiveGroups(groups,{technical:["IT 101","IT 102"]}).length,2));
+test("rejects duplicate electives",()=>assert.throws(()=>resolveElectiveGroups(groups,{technical:["IT 101","IT 101"]})));
+test("rejects required course reuse",()=>assert.throws(()=>resolveElectiveGroups(groups,{technical:["IT 101","IT 102"]},["IT 101"])));
+test("rejects ineligible courses",()=>assert.throws(()=>resolveElectiveGroups(groups,{technical:["IT 101","IT 999"]})));
+test("rejects incorrect credits",()=>assert.throws(()=>resolveElectiveGroups(groups,{technical:["IT 101","IT 103"]})));
+test("rejects incomplete selections",()=>assert.throws(()=>resolveElectiveGroups(groups,{technical:["IT 101"]})));
