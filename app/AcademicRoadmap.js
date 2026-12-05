@@ -19,7 +19,8 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const maps = records.filter(r => institutionId && programId &&
     String(r.institutionId) === String(institutionId) && String(r.programId) === String(programId) &&
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
-  const map = maps[0];
+  const [selectedPath,setSelectedPath]=useState("");
+  const map = maps.find(r=>r.catalogYear+":"+(r.pathwayKey||"general")===selectedPath)||maps[0];
   const branding = map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
   const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : null;
@@ -57,7 +58,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       }
       y+=4;line("Official catalog: "+map.sourceUrl);
       line("Review this plan with your academic advisor. Course availability and individual requirements may vary.");
-      doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+".pdf");
+      doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+(map.pathwayKey||"general")+".pdf");
     } catch {setError("Unable to generate the PDF. Please try again.");}
   }
   return <div style={{marginTop:8}}>
@@ -74,6 +75,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       </div>
       <h3>{programName}</h3>
       {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
+        {maps.length>1&&<label>Choose academic pathway <select value={map.catalogYear+":"+(map.pathwayKey||"general")} onChange={e=>setSelectedPath(e.target.value)}>{maps.map(r=><option key={r.catalogYear+":"+(r.pathwayKey||"general")} value={r.catalogYear+":"+(r.pathwayKey||"general")}>{r.programName} — {r.degree} ({r.catalogYear})</option>)}</select></label>}
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
         {map.terms.map((term,i)=><div key={i} style={{marginBottom:12}}><b>{term.name}</b><ul>{term.courses.map((c,j)=><li key={j}>{c.code} — {c.title} ({c.credits} credits)</li>)}</ul></div>)}
         <a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>
