@@ -10,6 +10,9 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     String(r.institutionId) === String(institutionId) && String(r.programId) === String(programId) &&
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
   const map = maps[0];
+  const branding = map?.branding || {};
+  const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
+  const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : null;
   async function download() {
     if (!map) return;
     try {
@@ -18,7 +21,13 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       const doc = new jsPDF();
       let y = 16;
       drawCompassUBrand(doc,{x:15,y:10,size:12});
-      y=32;
+      if (logo) {
+        const info = doc.getImageProperties(logo);
+        const scale = Math.min(42/info.width,18/info.height);
+        doc.addImage(logo,info.fileType,150,10,info.width*scale,info.height*scale);
+      }
+      y=35;
+      doc.setFillColor(color); doc.rect(15,y,180,2,"F"); y+=8;
       function line(value,size=11,bold=false) {
         doc.setFont("helvetica",bold?"bold":"normal");
         doc.setFontSize(size); doc.setTextColor(25,45,65);
@@ -46,7 +55,13 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     {" "}<button type="button" className="btn" disabled={!map} onClick={download}>Download PDF</button>
     {error && <p role="alert">{error}</p>}
     {open && <section className="card" aria-label={"Academic map for "+programName} style={{marginTop:10}}>
-      <div className="small muted">CompassU | {institutionName}</div>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderBottom:"3px solid "+color,paddingBottom:10}}>
+        <b style={{color:"#07355b"}}>CompassU</b>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          {logo && <img src={logo} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
+          <b>{institutionName}</b>
+        </div>
+      </div>
       <h3>{programName}</h3>
       {!map ? <p role="status">A verified academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         <p>{map.degree} · {map.totalCredits} credits · Catalog {map.catalogYear}</p>
