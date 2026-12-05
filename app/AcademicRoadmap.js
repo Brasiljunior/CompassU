@@ -7,13 +7,15 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const [open,setOpen] = useState(false);
   const [error,setError] = useState("");
   const [records,setRecords]=useState([]);
+  const [institutionBrand,setInstitutionBrand]=useState(null);
   const [loading,setLoading]=useState(false);
   useEffect(()=>{
-    setRecords([]);setError("");
+    setRecords([]);setInstitutionBrand(null);setError("");
     if(!token||!institutionId||!programId)return;
     const controller=new AbortController();setLoading(true);
     const query=new URLSearchParams({select:"curriculum",institution_id:"eq."+institutionId,program_id:"eq."+programId,publication_status:"eq.published",order:"catalog_year.desc"});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmaps?"+query,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(async r=>{if(!r.ok)throw Error("Unable to load academic map.");return r.json();}).then(rows=>{if(!controller.signal.aborted)setRecords(rows.map(r=>r.curriculum));}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding?institution_id=eq."+encodeURIComponent(institutionId)+"&select=primary_color,logo_data",{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted&&rows[0])setInstitutionBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});}).catch(()=>{});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
   const maps = records.filter(r => institutionId && programId &&
@@ -21,7 +23,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     validateAcademicRoadmap(r).length === 0).sort((a,b)=>b.catalogYear.localeCompare(a.catalogYear));
   const [selectedPath,setSelectedPath]=useState("");
   const map = maps.find(r=>r.catalogYear+":"+(r.pathwayKey||"general")===selectedPath)||maps[0];
-  const branding = map?.branding || {};
+  const branding = institutionBrand || map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
   const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : null;
   async function download() {
