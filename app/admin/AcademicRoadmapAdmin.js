@@ -20,6 +20,27 @@ export default function AcademicRoadmapAdmin({token}){
    setNotice("Roadmap saved as "+status+".");await refresh();
   }catch(e){setErrors([e.message]);}finally{setBusy(false);}
  }
+ async function institutionBrand(write){
+  if(!record||busy)return;
+  const id=record.institutionId;
+  setBusy(true);setErrors([]);setNotice("");
+  try{
+   const url=process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding";
+   if(write){
+    if(!window.confirm("Apply this authorized branding to all academic maps at this institution?"))return;
+    const res=await fetch(url+"?on_conflict=institution_id",{method:"POST",headers:{...headers,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({institution_id:id,primary_color:record.branding?.primaryColor||"#07355b",logo_data:record.branding?.logoData||"",updated_at:new Date().toISOString()})});
+    if(!res.ok)throw Error("Unable to save institution branding.");
+    setNotice("Institution-wide branding saved.");
+   }else{
+    const res=await fetch(url+"?institution_id=eq."+encodeURIComponent(id)+"&select=primary_color,logo_data",{headers});
+    if(!res.ok)throw Error("Unable to load institution branding.");
+    const rows=await res.json();
+    if(!rows.length){setNotice("No institution-wide branding saved yet.");return;}
+    changeBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});
+    setNotice("Institution-wide branding loaded.");
+   }
+  }catch(e){setErrors([e.message]);}finally{setBusy(false);}
+ }
  function changeBrand(patch){
   if(!record)return;
   const next={...record,branding:{...record.branding,...patch}};
@@ -43,7 +64,7 @@ export default function AcademicRoadmapAdmin({token}){
  <label>Upload JSON <input type="file" accept=".json,application/json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;setRecord(null);setErrors([]);if(f.size>2000000){setErrors(["File exceeds 2 MB"]);return;}setDraft(await f.text());}}/></label>
  <button className="btn ghost" onClick={inspect}>Validate and preview</button>
  {errors.length>0&&<ul role="alert">{errors.map((v,i)=><li key={i}>{v}</li>)}</ul>}
- {record&&<div><button className="btn ghost" disabled={busy} onClick={()=>save("draft")}>Save draft</button> <button className="btn ghost" disabled={busy} onClick={()=>save("published")}>Approve and publish</button> <button className="btn ghost" disabled={busy} onClick={()=>save("archived")}>Archive</button><h3>{record.institutionName} — {record.programName}</h3><p>{record.degree} · {record.catalogYear} · {record.totalCredits} credits</p><fieldset style={{margin:"12px 0",padding:12}}><legend>Institutional co-branding</legend>
+ {record&&<div><button className="btn ghost" disabled={busy} onClick={()=>save("draft")}>Save draft</button> <button className="btn ghost" disabled={busy} onClick={()=>save("published")}>Approve and publish</button> <button className="btn ghost" disabled={busy} onClick={()=>save("archived")}>Archive</button><h3>{record.institutionName} — {record.programName}</h3><p>{record.degree} · {record.catalogYear} · {record.totalCredits} credits</p><fieldset style={{margin:"12px 0",padding:12}}><legend>Institutional co-branding</legend><button type="button" className="btn ghost" disabled={busy} onClick={()=>institutionBrand(false)}>Load institution branding</button> <button type="button" className="btn ghost" disabled={busy} onClick={()=>institutionBrand(true)}>Save for entire institution</button>
  <p>Use only an authorized institutional logo and official colors.</p>
  <label>Primary color <input type="color" value={/^#[0-9a-f]{6}$/i.test(record.branding?.primaryColor||"")?record.branding.primaryColor:"#07355b"} onChange={e=>changeBrand({primaryColor:e.target.value})}/></label>
  <label>Institution logo <input type="file" accept="image/png,image/jpeg" onChange={uploadLogo}/></label>
