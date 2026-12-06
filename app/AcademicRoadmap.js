@@ -15,8 +15,9 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const [institutionBrand,setInstitutionBrand]=useState(null);
   const [loading,setLoading]=useState(false);
   const [credential,setCredential]=useState(null);
+  const [institutionWebsite,setInstitutionWebsite]=useState(null);
   useEffect(()=>{
-    setRecords([]);setInstitutionBrand(null);setCredential(null);setError("");
+    setRecords([]);setInstitutionBrand(null);setCredential(null);setInstitutionWebsite(null);setError("");
     if(!token||!institutionId||!programId)return;
     const controller=new AbortController();setLoading(true);
     const query=new URLSearchParams({select:"curriculum",institution_id:"eq."+institutionId,program_id:"eq."+programId,publication_status:"eq.published",order:"catalog_year.desc"});
@@ -24,6 +25,8 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding?institution_id=eq."+encodeURIComponent(institutionId)+"&select=primary_color,logo_data",{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted&&rows[0])setInstitutionBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});}).catch(()=>{});
     const credentialQuery=new URLSearchParams({select:"award_levels",institution_id:"eq."+institutionId,major_id:"eq."+programId});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institution_majors?"+credentialQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted){const levels=rows.flatMap(r=>Array.isArray(r.award_levels)?r.award_levels:[]).map(Number);setCredential({key:String(institutionId)+":"+String(programId),level:levels.includes(5)?"bachelor":levels.includes(3)?"associate":null});}}).catch(()=>{});
+    const websiteQuery=new URLSearchParams({select:"website",id:"eq."+institutionId});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institutions?"+websiteQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(controller.signal.aborted)return;try{const raw=String(rows[0]?.website||"").trim();if(!raw)return;const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(u.protocol==="https:"&&!u.username&&!u.password)setInstitutionWebsite({id:String(institutionId),url:u.href});}catch{}}).catch(()=>{});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
   const [pace,setPace]=useState("full");
@@ -123,6 +126,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         {map.terms.map((term,i)=><div key={i} style={{marginBottom:12,border:"1px solid #d5dfe5",borderRadius:10,padding:12,background:"#f5f8fa"}}><b style={{display:"block",background:color,color:"#fff",padding:8,borderRadius:6}}>{term.name} · {term.courses.reduce((n,c)=>n+c.credits,0)} credits</b><ul>{term.courses.map((c,j)=><li key={j}><label><input type="checkbox" checked={!!done[c.code]} onChange={e=>{const checked=e.target.checked;const next={...completed,[progressKey]:{...done,[c.code]:checked}};setCompleted(next);if(storageKey){try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{}}}}/> {c.code} — {c.title} ({c.credits} {c.credits===1?"credit":"credits"})</label>{(Array.isArray(c.prerequisites)?c.prerequisites.length>0:!!c.prerequisites)&&<div className="small muted">Prerequisites: {Array.isArray(c.prerequisites)?c.prerequisites.join(", "):String(c.prerequisites)}</div>}</li>)}</ul></div>)}
         {map.sourceUrl&&<a href={map.sourceUrl} target="_blank" rel="noopener noreferrer">Official academic catalog</a>}
         {["catalog-sample","illustrative"].includes(map.status)&&<div className="small muted"><b>Planning assumptions</b><ul>{map.assumptions.map((a,i)=><li key={i}>{a}</li>)}</ul></div>}
+        {!map.sourceUrl&&institutionWebsite?.id===String(institutionId)&&<p><a href={institutionWebsite.url} target="_blank" rel="noopener noreferrer">Home institution website</a> — consult its academic catalog.</p>}
         <p className="small muted">Confirm summer course availability with your academic advisor.</p><p className="small muted">{map.status==="illustrative"?"Illustrative planning example; institutional course requirements have not been confirmed. Consult your academic advisor.":SAMPLE_NOTICE}</p>
       </>}
     </section>}
