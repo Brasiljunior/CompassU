@@ -40,7 +40,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const earned=map?map.terms.reduce((sum,t,i)=>sum+t.courses.reduce((n,c,j)=>n+(done[c.code]?c.credits:0),0),0):0;
   const branding = institutionBrand || map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
-  const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : null;
+  const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : String(institutionId)==="146348" ? "https://styleguide.kcc.edu/uploads/kcc-color-logo-with-name.svg" : null;
   async function download() {
     if (!map) return;
     try {
@@ -58,9 +58,11 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       } catch { drawCompassUBrand(doc,{x:15,y:10,size:12}); }
       if (logo) {
         try {
-          const info = doc.getImageProperties(logo);
+          let pdfLogo=logo;
+          if(logo.startsWith("https://")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logo;});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
+          const info = doc.getImageProperties(pdfLogo);
           const scale = Math.min(42/info.width,18/info.height);
-          doc.addImage(logo,info.fileType,150,10,info.width*scale,info.height*scale);
+          doc.addImage(pdfLogo,info.fileType,150,10,info.width*scale,info.height*scale);
         } catch { /* Retain the institution name if the image cannot be decoded. */ }
       }
       y=35;
