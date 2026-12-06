@@ -57,9 +57,11 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         doc.addImage(canvas.toDataURL("image/png"),"PNG",15,9,69,20);
       } catch { drawCompassUBrand(doc,{x:15,y:10,size:12}); }
       if (logo) {
-        const info = doc.getImageProperties(logo);
-        const scale = Math.min(42/info.width,18/info.height);
-        doc.addImage(logo,info.fileType,150,10,info.width*scale,info.height*scale);
+        try {
+          const info = doc.getImageProperties(logo);
+          const scale = Math.min(42/info.width,18/info.height);
+          doc.addImage(logo,info.fileType,150,10,info.width*scale,info.height*scale);
+        } catch { /* Retain the institution name if the image cannot be decoded. */ }
       }
       y=35;
       doc.setFillColor(color); doc.rect(15,y,180,2,"F"); y+=8;
