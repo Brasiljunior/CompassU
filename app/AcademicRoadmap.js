@@ -14,17 +14,20 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const [records,setRecords]=useState([]);
   const [institutionBrand,setInstitutionBrand]=useState(null);
   const [loading,setLoading]=useState(false);
+  const [credential,setCredential]=useState(null);
   useEffect(()=>{
-    setRecords([]);setInstitutionBrand(null);setError("");
+    setRecords([]);setInstitutionBrand(null);setCredential(null);setError("");
     if(!token||!institutionId||!programId)return;
     const controller=new AbortController();setLoading(true);
     const query=new URLSearchParams({select:"curriculum",institution_id:"eq."+institutionId,program_id:"eq."+programId,publication_status:"eq.published",order:"catalog_year.desc"});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmaps?"+query,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(async r=>{if(!r.ok)throw Error("Unable to load academic map.");return r.json();}).then(rows=>{if(!controller.signal.aborted)setRecords(rows.map(r=>r.curriculum));}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding?institution_id=eq."+encodeURIComponent(institutionId)+"&select=primary_color,logo_data",{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted&&rows[0])setInstitutionBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});}).catch(()=>{});
+    const credentialQuery=new URLSearchParams({select:"award_levels",institution_id:"eq."+institutionId,major_id:"eq."+programId});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institution_majors?"+credentialQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted){const levels=rows.flatMap(r=>Array.isArray(r.award_levels)?r.award_levels:[]).map(Number);setCredential({key:String(institutionId)+":"+String(programId),level:levels.includes(5)?"bachelor":levels.includes(3)?"associate":null});}}).catch(()=>{});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
   const [pace,setPace]=useState("full");
-  const fallback=illustrativeAcademicRoadmap({institutionId,institutionName,programId,programName,degreeLevel,catalogUrl:catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.entryUrl});
+  const fallback=illustrativeAcademicRoadmap({institutionId,institutionName,programId,programName,degreeLevel:degreeLevel||(credential?.key===String(institutionId)+":"+String(programId)?credential.level:null),catalogUrl:catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.entryUrl});
   const preparedRecords=(records.length?records:(!loading&&token&&fallback?[fallback]:[])).flatMap(record=>{
     if(!record || !Array.isArray(record.courses)) return record?[record]:[];
     try { return [generateAcademicRoadmap(record,pace==="part"?{targetCredits:9,maxCredits:11,maxTerms:24}:{targetCredits:12,maxCredits:12,maxTerms:24,yearRound:true})]; }
