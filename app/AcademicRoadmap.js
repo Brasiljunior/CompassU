@@ -59,7 +59,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       if (logo) {
         try {
           let pdfLogo=logo;
-          if(logo.startsWith("https://")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logo;});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
+          if(logo.startsWith("https://")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=String(institutionId)==="146348"?"/api/academic-roadmap/kcc-logo":logo;});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
           const info = doc.getImageProperties(pdfLogo);
           const scale = Math.min(42/info.width,18/info.height);
           doc.addImage(pdfLogo,info.fileType,150,10,info.width*scale,info.height*scale);
