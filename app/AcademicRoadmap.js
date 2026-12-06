@@ -53,7 +53,12 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const earned=map?map.terms.reduce((sum,t,i)=>sum+t.courses.reduce((n,c,j)=>n+(done[c.code]?c.credits:0),0),0):0;
   const branding = institutionBrand || map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
-  const logo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.logoUrl || null;
+  const [failedLogo,setFailedLogo]=useState("");
+  const websiteDomain=institutionWebsite?.id===String(institutionId)?new URL(institutionWebsite.url).hostname:null;
+  const registeredLogo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.logoUrl || null;
+  const discoveredLogo=websiteDomain?"/api/academic-roadmap/discover-logo?domain="+encodeURIComponent(websiteDomain):null;
+  const candidateLogo=registeredLogo||discoveredLogo;
+  const logo=candidateLogo===failedLogo?null:candidateLogo;
   async function download() {
     if (!map) return;
     try {
@@ -72,7 +77,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       if (logo) {
         try {
           let pdfLogo=logo;
-          if(logo.startsWith("https://")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src="/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId);});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
+          if(!logo.startsWith("data:")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logo.startsWith("/")?logo:"/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId);});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
           const info = doc.getImageProperties(pdfLogo);
           const scale = Math.min(42/info.width,18/info.height);
           doc.addImage(pdfLogo,info.fileType,150,10,info.width*scale,info.height*scale);
@@ -117,7 +122,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderBottom:"3px solid "+color,paddingBottom:10}}>
         <img src="/compassu-logo-v2.svg" alt="CompassU" style={{width:200,maxWidth:"100%",height:"auto"}}/>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
-          {logo && <img src={logo} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
+          {logo && <img src={logo} onError={()=>setFailedLogo(logo)} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
           <b>{institutionName}</b>
         </div>
       </div>
