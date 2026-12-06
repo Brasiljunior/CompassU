@@ -15,22 +15,23 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const [institutionBrand,setInstitutionBrand]=useState(null);
   const [loading,setLoading]=useState(false);
   const [credential,setCredential]=useState(null);
+  const [chosenCredential,setChosenCredential]=useState("");
   const [institutionWebsite,setInstitutionWebsite]=useState(null);
   useEffect(()=>{
-    setRecords([]);setInstitutionBrand(null);setCredential(null);setInstitutionWebsite(null);setError("");
+    setRecords([]);setInstitutionBrand(null);setCredential(null);setChosenCredential("");setInstitutionWebsite(null);setError("");
     if(!token||!institutionId||!programId)return;
     const controller=new AbortController();setLoading(true);
     const query=new URLSearchParams({select:"curriculum",institution_id:"eq."+institutionId,program_id:"eq."+programId,publication_status:"eq.published",order:"catalog_year.desc"});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmaps?"+query,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(async r=>{if(!r.ok)throw Error("Unable to load academic map.");return r.json();}).then(rows=>{if(!controller.signal.aborted)setRecords(rows.map(r=>r.curriculum));}).catch(e=>{if(!controller.signal.aborted)setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/academic_roadmap_branding?institution_id=eq."+encodeURIComponent(institutionId)+"&select=primary_color,logo_data",{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted&&rows[0])setInstitutionBrand({primaryColor:rows[0].primary_color,logoData:rows[0].logo_data});}).catch(()=>{});
     const credentialQuery=new URLSearchParams({select:"award_levels",institution_id:"eq."+institutionId,major_id:"eq."+programId});
-    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institution_majors?"+credentialQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted){const levels=rows.flatMap(r=>Array.isArray(r.award_levels)?r.award_levels:[]).map(Number);setCredential({key:String(institutionId)+":"+String(programId),level:levels.includes(5)?"bachelor":levels.includes(3)?"associate":null});}}).catch(()=>{});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institution_majors?"+credentialQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted){const levels=rows.flatMap(r=>Array.isArray(r.award_levels)?r.award_levels:[]).map(Number);setCredential({key:String(institutionId)+":"+String(programId),level:levels.includes(5)?"bachelor":levels.includes(3)?"associate":null,options:[...(levels.includes(3)?["associate"]:[]),...(levels.includes(5)?["bachelor"]:[])]});}}).catch(()=>{});
     const websiteQuery=new URLSearchParams({select:"website",id:"eq."+institutionId});
     fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institutions?"+websiteQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(controller.signal.aborted)return;try{const raw=String(rows[0]?.website||"").trim();if(!raw)return;const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(u.protocol==="https:"&&!u.username&&!u.password)setInstitutionWebsite({id:String(institutionId),url:u.href});}catch{}}).catch(()=>{});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
   const [pace,setPace]=useState("full");
-  const fallback=illustrativeAcademicRoadmap({institutionId,institutionName,programId,programName,degreeLevel:degreeLevel||(credential?.key===String(institutionId)+":"+String(programId)?credential.level:null),catalogUrl:catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.entryUrl});
+  const fallback=illustrativeAcademicRoadmap({institutionId,institutionName,programId,programName,degreeLevel:chosenCredential||degreeLevel||(credential?.key===String(institutionId)+":"+String(programId)?credential.level:null),catalogUrl:catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.entryUrl});
   const preparedRecords=(records.length?records:(!loading&&token&&fallback?[fallback]:[])).flatMap(record=>{
     if(!record || !Array.isArray(record.courses)) return record?[record]:[];
     try { return [generateAcademicRoadmap(record,pace==="part"?{targetCredits:9,maxCredits:11,maxTerms:24}:{targetCredits:12,maxCredits:12,maxTerms:24,yearRound:true})]; }
@@ -118,6 +119,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
         </div>
       </div>
       <h3>{programName} — Sample Academic Map</h3>
+      {map?.status==="illustrative"&&credential?.key===String(institutionId)+":"+String(programId)&&credential.options?.length>1&&<label>Degree pathway <select value={chosenCredential||credential.level} onChange={e=>setChosenCredential(e.target.value)}><option value="associate">Associate degree</option><option value="bachelor">Bachelor’s degree</option></select></label>}
       {(records.some(r=>Array.isArray(r?.courses))||map?.status==="illustrative")&&<label>Study pace <select value={pace} onChange={e=>setPace(e.target.value)}><option value="full">Full-time (Fall 12 / Spring 12 / Summer 6)</option><option value="part">Part-time</option></select></label>}
       {loading ? <p role="status">Loading academic map…</p> : !map ? <p role="status">A catalog-based sample academic map for this program is not yet available. Please consult your institution's academic catalog or advisor.</p> : <>
         {maps.length>1&&<label>Choose academic pathway <select value={map.catalogYear+":"+(map.pathwayKey||"general")} onChange={e=>setSelectedPath(e.target.value)}>{maps.map(r=><option key={r.catalogYear+":"+(r.pathwayKey||"general")} value={r.catalogYear+":"+(r.pathwayKey||"general")}>{r.programName} — {r.degree} ({r.catalogYear})</option>)}</select></label>}
