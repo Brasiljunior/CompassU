@@ -11,4 +11,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/generateAcademicRoadmap.test.mjs tests/extractCatalogCandidates.test.mjs tests/resolveCatalogElectives.test.mjs tests/prepareCatalogCurriculum.test.mjs
+      - run: node --test tests/generateAcademicRoadmap.test.mjs tests/extractCatalogCandidates.test.mjs tests/resolveCatalogElectives.test.mjs tests/prepareCatalogCurriculum.test.mjs tests/illustrativeAcademicRoadmap.test.mjs
