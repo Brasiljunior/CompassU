@@ -145,7 +145,7 @@ export async function POST(request) {
         method: "POST",
         headers: {
           ...serviceHeaders,
-          Prefer: "resolution=merge-duplicates,return=representation",
+          Prefer: "resolution=ignore-duplicates,return=representation",
         },
         body: JSON.stringify(assignments),
         cache: "no-store",
