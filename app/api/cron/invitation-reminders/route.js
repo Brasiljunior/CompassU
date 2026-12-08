@@ -4,6 +4,8 @@ export const maxDuration = 300;
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export async function GET(request) {
+  if (process.env.VERCEL_ENV === 'preview') return new Response(JSON.stringify({error:'Scheduled jobs disabled in preview'}),{status:403,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });

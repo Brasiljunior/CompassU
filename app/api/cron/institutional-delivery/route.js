@@ -5,6 +5,8 @@ export const dynamic='force-dynamic';
 
 // Independent retry path for completed assessments, even if the student closes the browser.
 export async function GET(request){
+  if (process.env.VERCEL_ENV === 'preview') return new Response(JSON.stringify({error:'Scheduled jobs disabled in preview'}),{status:403,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+
  const secret=process.env.CRON_SECRET;
  if(!secret||request.headers.get('authorization')!==`Bearer ${secret}`)
   return NextResponse.json({error:'Unauthorized'},{status:401});

@@ -2,13 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { generateCompassUPdf } from "./pdfReport";
+import AcademicRoadmap from "./AcademicRoadmap";
 import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
 
+const previewDatabase = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
+const previewDatabaseValid = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_URL : 'https://invalid.invalid') : process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "https://xvvgalifibyqwebasalx.supabase.co";
 const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : '') : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   "sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-";
 const baseHeaders = {
   apikey: SUPABASE_KEY,
@@ -1499,6 +1502,7 @@ export default function Home() {
                                   <span className="collegeTypeTag">
                                     {program.alignment_label}
                                   </span>
+                                  {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
                                   {program.completions_total != null && (
                                     <div className="muted">
                                       {Number(program.completions_total).toLocaleString()} recent completions
@@ -1579,6 +1583,7 @@ export default function Home() {
                                     <div key={program.id} className="small" style={{ marginTop: 8 }}>
                                       <b>{program.name}</b>{" "}
                                       <span className="collegeTypeTag">{program.alignment_label}</span>
+                                      {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
                                       {program.completions_total != null && (
                                         <div className="muted">
                                           {Number(program.completions_total).toLocaleString()} recent completions

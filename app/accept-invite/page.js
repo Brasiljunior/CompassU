@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xvvgalifibyqwebasalx.supabase.co';
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-';
+const previewDatabase = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
+const previewDatabaseValid = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+const SUPABASE_URL = previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_URL : 'https://invalid.invalid') : process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xvvgalifibyqwebasalx.supabase.co';
+const SUPABASE_KEY = previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : '') : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-';
 const baseHeaders = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
 
 function getSession(){try{return JSON.parse(localStorage.getItem('compassu_session')||'null')}catch{return null}}
