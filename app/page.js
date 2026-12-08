@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { generateCompassUPdf } from "./pdfReport";
+import AcademicRoadmap from "./AcademicRoadmap";
 import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
 
 const SUPABASE_URL =
@@ -1499,6 +1500,7 @@ export default function Home() {
                                   <span className="collegeTypeTag">
                                     {program.alignment_label}
                                   </span>
+                                  {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
                                   {program.completions_total != null && (
                                     <div className="muted">
                                       {Number(program.completions_total).toLocaleString()} recent completions
@@ -1579,6 +1581,7 @@ export default function Home() {
                                     <div key={program.id} className="small" style={{ marginTop: 8 }}>
                                       <b>{program.name}</b>{" "}
                                       <span className="collegeTypeTag">{program.alignment_label}</span>
+                                      {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
                                       {program.completions_total != null && (
                                         <div className="muted">
                                           {Number(program.completions_total).toLocaleString()} recent completions
