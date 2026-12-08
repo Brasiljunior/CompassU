@@ -5,11 +5,13 @@ import { generateCompassUPdf } from "./pdfReport";
 import AcademicRoadmap from "./AcademicRoadmap";
 import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
 
+const previewDatabase = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
+const previewDatabaseValid = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const SUPABASE_URL =
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_URL : 'https://invalid.invalid') : process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "https://xvvgalifibyqwebasalx.supabase.co";
 const SUPABASE_KEY =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY : '') : process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   "sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-";
 const baseHeaders = {
   apikey: SUPABASE_KEY,
