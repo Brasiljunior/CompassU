@@ -6,3 +6,6 @@ create policy roadmap_student_read on public.academic_roadmaps for select to aut
  and ai.institution_type in ('community_college','university')
  )
 );
+
+-- Supports case-insensitive institutional authorization lookups.
+create index if not exists account_institutions_lower_email_idx on public.account_institutions (lower(email));
