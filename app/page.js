@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { generateCompassUPdf } from "./pdfReport";
 import AcademicRoadmap from "./AcademicRoadmap";
 import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
@@ -189,6 +189,7 @@ export default function Home() {
     [questions, setQuestions] = useState([]),
     [questionIndex, setQuestionIndex] = useState(0),
     [answers, setAnswers] = useState({}),
+    [savingAnswer, setSavingAnswer] = useState(false),
     [attempt, setAttempt] = useState(null),
     [attemptId, setAttemptId] = useState(null),
     [matches, setMatches] = useState([]),
@@ -394,6 +395,8 @@ export default function Home() {
     setMatches([]);
     setSelectedMajor(null);
   }
+  const answerLock = useRef(false);
+  const hasAnswer = (id) => Number.isInteger(answers[id]) && answers[id] >= 1 && answers[id] <= choices.length;
   async function startAssessment() {
     setBusy(true);
     setNotice("");
@@ -434,29 +437,43 @@ export default function Home() {
   }
   async function answer(value) {
     const q = questions[questionIndex];
-    setAnswers({ ...answers, [q.id]: value });
-    await api(
-      "/rest/v1/assessment_responses?on_conflict=attempt_id,question_id",
-      {
-        method: "POST",
-        headers: { Prefer: "resolution=merge-duplicates" },
-        body: JSON.stringify({
-          attempt_id: attempt.id,
-          user_id: session.user.id,
-          question_id: q.id,
-          response_value: { value },
-        }),
-      },
-    );
-    if (questionIndex < questions.length - 1)
-      setTimeout(() => setQuestionIndex((n) => n + 1), 160);
+    if (!q || answerLock.current || busy || !Number.isInteger(value) || value < 1 || value > choices.length) return;
+    answerLock.current = true;
+    setSavingAnswer(true);
+    setMessage("");
+    try {
+      await api(
+        "/rest/v1/assessment_responses?on_conflict=attempt_id,question_id",
+        {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates" },
+          body: JSON.stringify({
+            attempt_id: attempt.id,
+            user_id: session.user.id,
+            question_id: q.id,
+            response_value: { value },
+          }),
+        },
+      );
+      setAnswers((previous) => ({ ...previous, [q.id]: value }));
+      setQuestionIndex((current) => current === questionIndex ? Math.min(current + 1, questions.length - 1) : current);
+    } catch (error) {
+      setMessage(error.message || "Your answer could not be saved. Please try again.");
+    } finally {
+      answerLock.current = false;
+      setSavingAnswer(false);
+    }
   }
   async function finishAssessment() {
+    if (answerLock.current || busy) return;
     setBusy(true);
     setMessage("");
     try {
-      if (Object.keys(answers).length < 80)
-        throw new Error("Please answer all 80 questions before finishing.");
+      const missing = questions.findIndex((q) => !hasAnswer(q.id));
+      if (!questions.length || missing >= 0) {
+        if (missing >= 0) setQuestionIndex(missing);
+        throw new Error("Please answer every question before finishing.");
+      }
       const result = await api("/rest/v1/rpc/finalize_assessment", {
         method: "POST",
         body: JSON.stringify({ p_attempt_id: attempt.id }),
@@ -1060,13 +1077,14 @@ export default function Home() {
           </div>
           {q && (
             <div className="qCard">
-              <div className="qnum">Question {q.question_number} of 80</div>
+              <div className="qnum">Question {q.question_number} of {questions.length}</div>
               <div className="question">{q.question_text}</div>
               <div className="choices">
                 {choices.map((label, index) => (
                   <button
                     key={label}
                     className={`choice ${answers[q.id] === index + 1 ? "selected" : ""}`}
+                    disabled={savingAnswer || busy}
                     onClick={() => answer(index + 1)}
                   >
                     <b>{index + 1}</b> &nbsp; {label}
@@ -1076,22 +1094,23 @@ export default function Home() {
               <div className="row">
                 <button
                   className="btn ghost"
-                  disabled={questionIndex === 0}
-                  onClick={() => setQuestionIndex(questionIndex - 1)}
+                  disabled={questionIndex === 0 || savingAnswer || busy}
+                  onClick={() => { if (!answerLock.current) setQuestionIndex(Math.max(0, questionIndex - 1)); }}
                 >
                   Back
                 </button>
-                {questionIndex < 79 ? (
+                {questionIndex < questions.length - 1 ? (
                   <button
                     className="btn ghost"
-                    onClick={() => setQuestionIndex(questionIndex + 1)}
+                    disabled={!hasAnswer(q.id) || savingAnswer || busy}
+                    onClick={() => { if (!answerLock.current && hasAnswer(q.id)) setQuestionIndex(Math.min(questionIndex + 1, questions.length - 1)); }}
                   >
                     Next
                   </button>
                 ) : (
                   <button
                     className="btn primary"
-                    disabled={busy}
+                    disabled={busy || savingAnswer || !hasAnswer(q.id)}
                     onClick={finishAssessment}
                   >
                     {busy ? "Charting…" : "Reveal My Roadmap"}
