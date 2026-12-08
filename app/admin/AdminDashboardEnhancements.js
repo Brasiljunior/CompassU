@@ -1,4 +1,5 @@
 'use client';
+import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import AdminFinanceLauncher from './AdminFinanceLauncher';
 import BatchInvite500 from './BatchInvite500';
@@ -19,5 +20,5 @@ import AdminMonthlySendNowPanel from './AdminMonthlySendNowPanel';
 import AdminAccessibilityEnhancer from './AdminAccessibilityEnhancer';
 
 
-export default function AdminDashboardEnhancements({children}){const path=usePathname();if(path!=='/admin')return children;return <><AdminFinanceLauncher/><AdminAccessibilityEnhancer/><AdminSupabaseFetchGuard/><Admin50kConsoleRouter/><AdminActivityTrendRepair/><Admin50kPagingEnhancer/><Admin50kOperationsEnhancer/><Admin50kInstitutionFileSync/><Admin50kInstitutionBridge/><AdminInstitutionEnhancer/>{children}<AdminAnalyticsPanel/><AdminTrendAnalyticsPanel/><AdminExecutiveInsightsPanel/><AdminMonthlyReportingPanel/><AdminMonthlySendNowPanel/><AdminForgotPasswordLink/><BatchInvite500/></>}
+export default function AdminDashboardEnhancements({children}){const path=usePathname();const [ready,setReady]=useState(false);useEffect(()=>{const sync=()=>setReady(Boolean(document.querySelector('.adminMain .adminHero'))&&!document.querySelector('.adminLoginWrap'));sync();const observer=new MutationObserver(sync);observer.observe(document.body,{childList:true,subtree:true});return()=>observer.disconnect()},[path]);if(path!=='/admin')return children;return <>{children}<AdminForgotPasswordLink/>{ready&&<><AdminFinanceLauncher/><AdminAccessibilityEnhancer/><AdminSupabaseFetchGuard/><Admin50kConsoleRouter/><AdminActivityTrendRepair/><Admin50kPagingEnhancer/><Admin50kOperationsEnhancer/><Admin50kInstitutionFileSync/><Admin50kInstitutionBridge/><AdminInstitutionEnhancer/><AdminAnalyticsPanel/><AdminTrendAnalyticsPanel/><AdminExecutiveInsightsPanel/><AdminMonthlyReportingPanel/><AdminMonthlySendNowPanel/><BatchInvite500/></>}</>}
 
