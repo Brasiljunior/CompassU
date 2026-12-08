@@ -1,0 +1,31 @@
+name: Academic roadmap preview concurrency
+on:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: Dedicated CompassU preview HTTPS URL
+        required: true
+        type: string
+      concurrency:
+        description: Parallel request count
+        required: true
+        type: choice
+        options: ['1','5','10','25','50']
+        default: '10'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/release/academic-roadmaps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/academic-roadmap-preview-smoke.mjs
+        env:
+          ROADMAP_PREVIEW_URL: ${{ inputs.preview_url }}
+          ROADMAP_CONCURRENCY: ${{ inputs.concurrency }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
