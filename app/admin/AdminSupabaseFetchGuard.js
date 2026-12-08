@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 
-const SUPABASE_URL='https://xvvgalifibyqwebasalx.supabase.co';
-const SUPABASE_KEY=['sb','publishable','lWtjaYYRk4hd1Bb-yKG3eA','CxF4CW9-'].join('_');
+const SUPABASE_URL=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export default function AdminSupabaseFetchGuard(){
   useEffect(()=>{
@@ -11,7 +11,7 @@ export default function AdminSupabaseFetchGuard(){
     window.fetch=(input,init={})=>{
       try{
         const raw=typeof input==='string'?input:input?.url;
-        if(raw&&raw.startsWith('undefined/')){
+        if(SUPABASE_URL&&SUPABASE_KEY&&raw&&raw.startsWith('undefined/')){
           const corrected=`${SUPABASE_URL}/${raw.replace(/^undefined\//,'')}`;
           const headers=new Headers(init?.headers||{});
           headers.set('apikey',SUPABASE_KEY);
