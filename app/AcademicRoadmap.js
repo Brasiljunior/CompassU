@@ -60,8 +60,17 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const discoveredLogo=websiteDomain?"/api/academic-roadmap/discover-logo?domain="+encodeURIComponent(websiteDomain):null;
   const proxiedLogo=registeredLogo&&!registeredLogo.startsWith("data:")?"/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId):registeredLogo;
   const logo=[proxiedLogo,discoveredLogo].find(candidate=>candidate&&!failedLogos.includes(candidate))||null;
+  const [downloading,setDownloading]=useState(false);
+  function loadPdfImage(image,src) {
+    return new Promise((resolve,reject)=>{
+      const finish=(error)=>{clearTimeout(timer);image.onload=null;image.onerror=null;error?reject(error):resolve();};
+      const timer=setTimeout(()=>finish(new Error("Logo load timed out")),5000);
+      image.onload=()=>finish();image.onerror=()=>finish(new Error("Logo unavailable"));image.src=src;
+    });
+  }
   async function download() {
-    if (!map) return;
+    if (!map || downloading) return;
+    setDownloading(true);
     try {
       setError("");
       const { jsPDF } = await import("jspdf");
@@ -69,7 +78,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       let y = 16;
       try {
         const image = new Image();
-        await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src="/compassu-logo-v2.svg";});
+        await loadPdfImage(image,"/compassu-logo-v2.svg");
         const canvas=document.createElement("canvas");canvas.width=1520;canvas.height=440;
         const ctx=canvas.getContext("2d");if(!ctx)throw Error("Logo canvas unavailable");
         ctx.drawImage(image,0,0,canvas.width,canvas.height);
@@ -78,7 +87,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       if (logo) {
         try {
           let pdfLogo=logo;
-          if(!logo.startsWith("data:")){const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=logo.startsWith("/")?logo:"/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId);});const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
+          if(!logo.startsWith("data:")){const img=new Image();img.crossOrigin="anonymous";await loadPdfImage(img,logo.startsWith("/")?logo:"/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId));const canvas=document.createElement("canvas");canvas.width=img.naturalWidth||864;canvas.height=img.naturalHeight||360;canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);pdfLogo=canvas.toDataURL("image/png");}
           const info = doc.getImageProperties(pdfLogo);
           const scale = Math.min(42/info.width,18/info.height);
           doc.addImage(pdfLogo,info.fileType,150,10,info.width*scale,info.height*scale);
@@ -113,11 +122,11 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       line("Confirm summer course availability with your academic advisor.",10);line(map.status==="illustrative"?"Illustrative planning example; institutional course requirements have not been confirmed. Consult your academic advisor.":SAMPLE_NOTICE);
       for(let p=1;p<=doc.getNumberOfPages();p++){doc.setPage(p);doc.setFontSize(8);doc.setTextColor(90);doc.text("CompassU | "+map.institutionName,15,287);doc.text(p+" / "+doc.getNumberOfPages(),195,287,{align:"right"});}
       doc.save("CompassU-Academic-Roadmap-"+String(programId).replace(/[^a-zA-Z0-9_-]/g,"")+"-"+(map.pathwayKey||"general")+".pdf");
-    } catch {setError("Unable to generate the PDF. Please try again.");}
+    } catch {setError("Unable to generate the PDF. Please try again.");} finally {setDownloading(false);}
   }
   return <div style={{marginTop:8}}>
     <button type="button" className="btn" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?"Hide Academic Map":"View Academic Map"}</button>
-    {" "}<button type="button" className="btn" disabled={!map} onClick={download}>Download PDF</button>
+    {" "}<button type="button" className="btn" disabled={!map||downloading} onClick={download}>{downloading?"Preparing PDF…":"Download PDF"}</button>
     {error && <p role="alert">{error}</p>}
     {open && <section className="card" aria-label={"Academic map for "+programName} style={{marginTop:10}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderBottom:"3px solid "+color,paddingBottom:10}}>
