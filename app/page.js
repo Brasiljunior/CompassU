@@ -709,6 +709,12 @@ export default function Home() {
                   Number(b.completions_total || 0) - Number(a.completions_total || 0),
               )
               .slice(0, 5);
+            const transfer = offeredIds.map(id => ({...majorById.get(id), ...offeredById.get(id)}))
+              .filter(row => row.id && /^24\.01/.test(String(row.cip_code || "")) && Array.isArray(row.award_levels) && row.award_levels.includes(3))
+              .sort((a,b) => Number(b.completions_total || 0) - Number(a.completions_total || 0))[0];
+            if (transfer && !alignedHomePrograms.some(row => row.id === transfer.id) && alignedHomePrograms.length < 5 && selectedCip && !selectedCip.startsWith("24.")) {
+              alignedHomePrograms.push({...transfer, alignment_score: null, alignment_label: "General Transfer Option", transfer_target: major.major_name});
+            }
           }
         } catch (error) {
           console.error("Unable to load aligned home-institution programs", error);
@@ -1522,6 +1528,7 @@ export default function Home() {
                                     {program.alignment_label}
                                   </span>
                                   {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
+                                  {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.</div>}
                                   {program.completions_total != null && (
                                     <div className="muted">
                                       {Number(program.completions_total).toLocaleString()} recent completions
@@ -1603,7 +1610,8 @@ export default function Home() {
                                       <b>{program.name}</b>{" "}
                                       <span className="collegeTypeTag">{program.alignment_label}</span>
                                       {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
-                                      {program.completions_total != null && (
+                                      {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.</div>}
+                                  {program.completions_total != null && (
                                         <div className="muted">
                                           {Number(program.completions_total).toLocaleString()} recent completions
                                         </div>
