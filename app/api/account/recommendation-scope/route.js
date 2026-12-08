@@ -20,6 +20,9 @@ const readJson = async (response) => {
 
 export async function GET(request) {
   try {
+    if (process.env.VERCEL_ENV === 'preview' && (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || SUPABASE_URL !== 'https://myiusiynsdxsnwbtngad.supabase.co')) {
+      return NextResponse.json({ error: 'Preview database configuration is invalid' }, { status: 503 });
+    }
     const authorization = request.headers.get("authorization");
     if (!authorization)
       return NextResponse.json(
