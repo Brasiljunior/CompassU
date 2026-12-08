@@ -2,19 +2,11 @@
 
 import { useEffect } from "react";
 
-const CACHE_KEY = "compassu_admin_institutions";
 const readSession = () => {
   try {
     return JSON.parse(localStorage.getItem("compassu_session") || "null");
   } catch {
     return null;
-  }
-};
-const readCache = () => {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {};
-  } catch {
-    return {};
   }
 };
 const validEmail = (v) =>
@@ -108,17 +100,6 @@ export default function Admin50kInstitutionFileSync() {
       }
     };
 
-    const recoverCachedAssociations = async () => {
-      const cache = readCache();
-      const assignments = Object.entries(cache)
-        .map(([email, institution]) => ({ email, institution }))
-        .filter(
-          (x) => validEmail(x.email) && String(x.institution || "").trim(),
-        );
-      if (assignments.length)
-        await syncAssignments(assignments, { silent: true });
-    };
-
     const onParsedAssignments = (event) => {
       const assignments = Array.isArray(event?.detail?.assignments)
         ? event.detail.assignments
@@ -130,9 +111,7 @@ export default function Admin50kInstitutionFileSync() {
       "compassu:institution-file-assignments",
       onParsedAssignments,
     );
-    const timer = setTimeout(recoverCachedAssociations, 1200);
     return () => {
-      clearTimeout(timer);
       window.removeEventListener(
         "compassu:institution-file-assignments",
         onParsedAssignments,
