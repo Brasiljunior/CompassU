@@ -3,3 +3,15 @@
 Release preview only. Set NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED=true and the isolated test Supabase URL and public key. Never use production credentials for preview testing.
 
 Before functional testing, verify server-only credentials and scheduled jobs are isolated or disabled. Verify student home-institution access, master administrator access, PDF branding, high-school regression, and invitation assignment. Production deployment requires explicit approval, migration verification and rollback preparation.
+
+## Verified checkpoints
+
+- Latest frontend safeguard build: workflow 48088031622 passed.
+- Preview cron endpoints: all three returned HTTP 403 with explicit preview-disabled response.
+- Recommendation scope: HTTP 401 without authentication after preview database guard.
+- Homepage and invitation acceptance: HTTP 200 (HTML only).
+- Test database: five institution assignments accessible; no cross-institution stored maps visible; anonymous reads denied; student updates affected zero rows; master administrator draft insertion, updates and branding upsert succeeded in rolled-back transactions.
+
+## Outstanding blockers
+
+Global preview service-role, Resend and cron credentials are sensitive and their origin cannot be verified from metadata. Do not perform authenticated preview testing that invokes privileged routes until isolation is established. Browser end-to-end and load testing remain outstanding.
