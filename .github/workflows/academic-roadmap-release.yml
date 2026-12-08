@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/academic-roadmaps.test.mjs tests/generateAcademicRoadmap.test.mjs tests/illustrativeAcademicRoadmap.test.mjs
+      - run: node --test tests/academic-roadmap-performance.test.mjs
       - run: npm ci
       - run: npm run test:pilot
       - run: npm run build
