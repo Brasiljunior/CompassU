@@ -15,3 +15,7 @@ Before functional testing, verify server-only credentials and scheduled jobs are
 ## Outstanding blockers
 
 Global preview service-role, Resend and cron credentials are sensitive and their origin cannot be verified from metadata. Do not perform authenticated preview testing that invokes privileged routes until isolation is established. Browser end-to-end and load testing remain outstanding.
+
+## Release preview credential isolation
+
+Branch-specific Vercel preview overrides now set SUPABASE_URL to the isolated test project and replace inherited SUPABASE_SERVICE_ROLE_KEY and RESEND_API_KEY with deliberately inactive values. Privileged finance, account update, and email functionality may be unavailable in this preview; do not use this configuration for production. Supabase-hosted edge functions retain their own separate configuration. Redeploy and verify before authenticated testing.
