@@ -58,7 +58,8 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const websiteDomain=institutionWebsite?.id===String(institutionId)?new URL(institutionWebsite.url).hostname:null;
   const registeredLogo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.logoUrl || null;
   const discoveredLogo=websiteDomain?"/api/academic-roadmap/discover-logo?domain="+encodeURIComponent(websiteDomain):null;
-  const logo=[registeredLogo,discoveredLogo].find(candidate=>candidate&&!failedLogos.includes(candidate))||null;
+  const proxiedLogo=registeredLogo&&!registeredLogo.startsWith("data:")?"/api/academic-roadmap/logo?institutionId="+encodeURIComponent(institutionId):registeredLogo;
+  const logo=[proxiedLogo,discoveredLogo].find(candidate=>candidate&&!failedLogos.includes(candidate))||null;
   async function download() {
     if (!map) return;
     try {
