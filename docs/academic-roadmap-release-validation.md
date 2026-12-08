@@ -22,3 +22,7 @@ Branch-specific Vercel preview overrides now set SUPABASE_URL to the isolated te
 
 ## Migration rehearsal (2026-12-08)
 All four release SQL scripts executed in order in the isolated test database using renamed rehearsal tables and a rolled-back transaction. Both tables had RLS enabled. Existing four maps copied successfully; an additional published catalog-sample with HTTPS source and assumptions was accepted. Separate cross-institution fixture test: KCC authenticated role saw four eligible maps, zero Valencia maps, zero drafts, one eligible branding record and zero Valencia branding records. Rehearsal tables removed by rollback. No production writes. This is database-role simulation, not an authenticated browser test or load test.
+
+
+## Final user acceptance — 2026-12-08
+Owner confirmed all seven acceptance checks passed on preview compassu-test-pgjxzqimd-servnexa.vercel.app (release commit d2cdc519412b4c15a17489aea3aa210ae87a572d): existing institutional login, prior assessment results, recommended-major map, dual branding, PDF download, complete map and logos in PDF, and restored download button. This is owner-reported functional acceptance, not measured PDF latency or sustained load evidence. Production backup verification, expanded concurrency testing and explicit production authorization remain outstanding.
