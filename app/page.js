@@ -621,6 +621,7 @@ export default function Home() {
                   selectedCip &&
                   detail.cip_code &&
                   String(detail.cip_code).slice(0, 5) === selectedCip.slice(0, 5);
+                const transferOption = /^24\.01/.test(String(detail.cip_code || "")) && Array.isArray(evidence?.award_levels) && evidence.award_levels.map(Number).includes(3);
                 const similarity = exact
                   ? 1
                   : cosine(selectedVector, vectors.get(id) || new Map());
@@ -628,6 +629,7 @@ export default function Home() {
                   ...detail,
                   ...evidence,
                   alignment_score: similarity,
+                  transfer_option: transferOption,
                   alignment_label: exact
                     ? "Exact Match"
                     : sameCipFamily
@@ -642,6 +644,9 @@ export default function Home() {
                   Number(b.completions_total || 0) - Number(a.completions_total || 0),
               )
               .slice(0, 5);
+            if (!alignedHomePrograms.length) {
+              alignedHomePrograms = offeredIds.map(id => ({...majorById.get(id), ...offeredById.get(id)})).filter(row => row.id && /^24\.01/.test(String(row.cip_code || "")) && Array.isArray(row.award_levels) && row.award_levels.map(Number).includes(3)).slice(0, 2).map(row => ({...row, alignment_label: "General Transfer Option — confirm pathway with advisor"}));
+            }
           }
         } catch (error) {
           console.error("Unable to load aligned home-institution programs", error);
@@ -1415,7 +1420,7 @@ export default function Home() {
                             <div style={{ marginTop: 16 }}>
                               <b>Programs at Your Home Institution</b>
                               <div className="small muted" style={{ marginTop: 4, marginBottom: 8 }}>
-                                These programs offered by {recommendationScope.institution || "your home institution"} align most closely with your selected CompassU recommendation, {selectedMajor?.major_name || "this major"}.
+                                These programs are offered by {recommendationScope.institution || "your home institution"}. General transfer options are exploratory; confirm course selection and transfer requirements with an advisor.
                               </div>
                               {homePrograms.map((program) => (
                                 <div
