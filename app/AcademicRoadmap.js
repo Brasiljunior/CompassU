@@ -29,7 +29,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
     const credentialQuery=new URLSearchParams({select:"award_levels",institution_id:"eq."+institutionId,major_id:"eq."+programId});
     const credentialRequest=fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institution_majors?"+credentialQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(!controller.signal.aborted){const levels=rows.flatMap(r=>Array.isArray(r.award_levels)?r.award_levels:[]).map(Number);setCredential({key:String(institutionId)+":"+String(programId),level:levels.includes(5)?"bachelor":levels.includes(3)?"associate":null,options:[...(levels.includes(3)?["associate"]:[]),...(levels.includes(5)?["bachelor"]:[])]});}}).catch(()=>{});
     const websiteQuery=new URLSearchParams({select:"website",id:"eq."+institutionId});
-    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institutions?"+websiteQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(controller.signal.aborted)return;try{const raw=String(rows[0]?.website||"").trim();if(!raw)return;const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(u.protocol==="https:"&&!u.username&&!u.password)setInstitutionWebsite({id:String(institutionId),url:u.href});}catch{}}).catch(()=>{});
+    fetch(process.env.NEXT_PUBLIC_SUPABASE_URL+"/rest/v1/institutions?"+websiteQuery,{signal:controller.signal,headers:{apikey:process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}}).then(r=>r.ok?r.json():[]).then(rows=>{if(controller.signal.aborted)return;try{const raw=String(rows[0]?.website||"").trim();if(!raw)return;const u=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(u.protocol==="http:")u.protocol="https:";if(u.protocol==="https:"&&!u.username&&!u.password)setInstitutionWebsite({id:String(institutionId),url:u.href});}catch{}}).catch(()=>{});
     Promise.allSettled([curriculumRequest,credentialRequest]).then(()=>{if(!controller.signal.aborted){setLoadedKey(requestKey);setLoading(false);}});
     return ()=>controller.abort();
   },[token,institutionId,programId]);
@@ -53,12 +53,12 @@ export default function AcademicRoadmap({institutionId, institutionName, program
   const earned=map?map.terms.reduce((sum,t,i)=>sum+t.courses.reduce((n,c,j)=>n+(done[c.code]?c.credits:0),0),0):0;
   const branding = institutionBrand || map?.branding || {};
   const color = /^#[0-9a-f]{6}$/i.test(branding.primaryColor || "") ? branding.primaryColor : "#07355b";
-  const [failedLogo,setFailedLogo]=useState("");
+  const [failedLogos,setFailedLogos]=useState([]);
+  useEffect(()=>setFailedLogos([]),[institutionId]);
   const websiteDomain=institutionWebsite?.id===String(institutionId)?new URL(institutionWebsite.url).hostname:null;
   const registeredLogo = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(branding.logoData || "") ? branding.logoData : catalogSources.find(s=>String(s.institutionId)===String(institutionId))?.logoUrl || null;
   const discoveredLogo=websiteDomain?"/api/academic-roadmap/discover-logo?domain="+encodeURIComponent(websiteDomain):null;
-  const candidateLogo=registeredLogo||discoveredLogo;
-  const logo=candidateLogo===failedLogo?null:candidateLogo;
+  const logo=[registeredLogo,discoveredLogo].find(candidate=>candidate&&!failedLogos.includes(candidate))||null;
   async function download() {
     if (!map) return;
     try {
@@ -122,7 +122,7 @@ export default function AcademicRoadmap({institutionId, institutionName, program
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderBottom:"3px solid "+color,paddingBottom:10}}>
         <img src="/compassu-logo-v2.svg" alt="CompassU" style={{width:200,maxWidth:"100%",height:"auto"}}/>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
-          {logo && <img src={logo} onError={()=>setFailedLogo(logo)} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
+          {logo && <img src={logo} onError={()=>setFailedLogos(previous=>[...previous,logo])} alt={institutionName+" logo"} style={{maxWidth:120,maxHeight:52,objectFit:"contain"}} />}
           <b>{institutionName}</b>
         </div>
       </div>
