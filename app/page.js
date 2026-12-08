@@ -481,7 +481,7 @@ export default function Home() {
       setAttemptId(attempt.id);
       setMatches(result);
       setView("dashboard");
-      if (result[0]) await exploreMajor(result[0], session, attempt.id);
+      if (result[0]) await exploreMajor(result[0], session, attempt.id, recommendationScope, result.slice(0, 10));
       const delivery = await emailResults(attempt.id, true);
       if (delivery?.sent)
         setNotice("Your CompassU roadmap was emailed to your account address.");
@@ -527,7 +527,7 @@ export default function Home() {
       if (Array.isArray(rows)) {
         setMatches(rows.slice(0, 10));
         if (rows[0])
-          await exploreMajor(rows[0], current, attempts[0].id, scope);
+          await exploreMajor(rows[0], current, attempts[0].id, scope, rows.slice(0, 10));
       }
     } catch (error) {
       console.error(error);
@@ -538,6 +538,7 @@ export default function Home() {
     current = session,
     currentAttemptId = attemptId,
     scope = recommendationScope,
+    assessmentMajors = matches,
   ) {
     setSelectedMajor(major);
     setBusy(true);
@@ -713,7 +714,7 @@ export default function Home() {
               .filter(row => row.id && /^24\.01/.test(String(row.cip_code || "")) && Array.isArray(row.award_levels) && row.award_levels.includes(3))
               .sort((a,b) => Number(b.completions_total || 0) - Number(a.completions_total || 0))[0];
             if (transfer && !alignedHomePrograms.some(row => row.id === transfer.id) && alignedHomePrograms.length < 5 && selectedCip && !selectedCip.startsWith("24.")) {
-              alignedHomePrograms.push({...transfer, alignment_score: null, alignment_label: "General Transfer Option", transfer_target: major.major_name});
+              alignedHomePrograms.push({...transfer, alignment_score: null, alignment_label: "General Transfer Option", transfer_target: major.major_name, transfer_targets: [...new Set([major.major_name, ...assessmentMajors.slice(0, 10).map(row => row.major_name)].filter(Boolean))]});
             }
           }
         } catch (error) {
@@ -1528,7 +1529,7 @@ export default function Home() {
                                     {program.alignment_label}
                                   </span>
                                   {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
-                                  {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.</div>}
+                                  {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.{program.transfer_targets?.length > 1 && <details><summary>Other assessment majors to explore for transfer</summary>{program.transfer_targets.filter(name => name !== program.transfer_target).join("; ")}</details>}</div>}
                                   {program.completions_total != null && (
                                     <div className="muted">
                                       {Number(program.completions_total).toLocaleString()} recent completions
@@ -1610,7 +1611,7 @@ export default function Home() {
                                       <b>{program.name}</b>{" "}
                                       <span className="collegeTypeTag">{program.alignment_label}</span>
                                       {process.env.NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED === "true" && recommendationScope.mode === "home_institution" && recommendationScope.institution_id && <AcademicRoadmap key={String(recommendationScope.institution_id)+":"+String(program.id)} institutionId={recommendationScope.institution_id} institutionName={recommendationScope.institution} programId={program.id} programName={program.name} token={session?.access_token} />}
-                                      {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.</div>}
+                                      {program.transfer_target && <div className="muted">Potential transfer toward {program.transfer_target}. Confirm prerequisites and transfer eligibility with an advisor.{program.transfer_targets?.length > 1 && <details><summary>Other assessment majors to explore for transfer</summary>{program.transfer_targets.filter(name => name !== program.transfer_target).join("; ")}</details>}</div>}
                                   {program.completions_total != null && (
                                         <div className="muted">
                                           {Number(program.completions_total).toLocaleString()} recent completions
