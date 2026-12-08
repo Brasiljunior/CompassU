@@ -89,7 +89,7 @@ export default function AdminInstitutionEnhancer() {
           if (row?.email) {
             const email = String(row.email).trim().toLowerCase();
             next[email] = normalize(row.institution);
-            nextTypes[email] = row.institution_type || "high_school";
+            nextTypes[email] = row.institution_type || "";
           }
         });
         institutionCache = next;
@@ -214,9 +214,8 @@ export default function AdminInstitutionEnhancer() {
             requestInstitution,
             requestInstitutionType,
           );
-        if (action === "overview" && response.ok) {
+        if (["overview", "refresh", "account_page"].includes(action) && response.ok) {
           const body = await response.clone().json();
-          await loadPersistentInstitutions();
           overviewUsers = (body?.users || []).map((user) => ({
             ...user,
             institution: normalize(
@@ -351,12 +350,14 @@ export default function AdminInstitutionEnhancer() {
       return normalize(user?.institution || institutionCache[email]) || "—";
     }
     function getInstitutionTypeForRow(row) {
-      const type = institutionTypeCache[getEmailForRow(row)] || "high_school";
+      const email = getEmailForRow(row);
+      const user = overviewUsers.find(u => String(u.email || "").trim().toLowerCase() === email);
+      const type = user?.institution_type;
       return type === "community_college"
         ? "Community college"
         : type === "university"
           ? "College / university"
-          : "High school";
+          : type === "high_school" ? "High school" : "Not verified";
     }
     function allInstitutions() {
       return [
