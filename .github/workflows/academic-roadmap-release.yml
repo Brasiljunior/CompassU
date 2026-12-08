@@ -1,0 +1,23 @@
+name: Academic roadmap release validation
+on:
+  push:
+    branches: [release/academic-roadmaps]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_ACADEMIC_ROADMAPS_ENABLED: 'true'
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/academic-roadmaps.test.mjs tests/generateAcademicRoadmap.test.mjs tests/illustrativeAcademicRoadmap.test.mjs
+      - run: npm ci
+      - run: npm run test:pilot
+      - run: npm run build
