@@ -11,6 +11,7 @@ function saveSession(session){localStorage.setItem('compassu_session',JSON.strin
 
 export default function AcceptInvite(){
   const[ready,setReady]=useState(false);
+  const[inviteSession,setInviteSession]=useState(null);
   const[pendingToken,setPendingToken]=useState(null);
   const[email,setEmail]=useState('');
   const[password,setPassword]=useState('');
@@ -36,11 +37,10 @@ export default function AcceptInvite(){
           const user=await userRes.json().catch(()=>({}));
           if(!userRes.ok)throw new Error(user?.msg||user?.error_description||user?.message||'Unable to accept this invitation.');
           const session={access_token:accessToken,refresh_token:refreshToken,token_type:tokenType,expires_in:expiresIn,user};
-          saveSession(session);history.replaceState({},document.title,window.location.pathname);
+          if(user?.user_metadata?.compassu_account_setup_required!==true)throw new Error('This account is not awaiting invitation setup.');
+          if(!cancelled)setInviteSession(session);history.replaceState({},document.title,window.location.pathname);
           if(!cancelled){setReady(true);setEmail(user?.email||'');setPendingToken(null)}return;
         }
-        const existing=getSession();
-        if(existing?.access_token){if(!cancelled){setReady(true);setEmail(existing?.user?.email||'')}return;}
         const params=new URLSearchParams(window.location.search);const tokenHash=params.get('token_hash');const type=params.get('type')||'invite';
         if(tokenHash){if(!cancelled)setPendingToken({tokenHash,type});return;}
       }catch(e){if(!cancelled)setError(e.message)}finally{if(!cancelled)setLoading(false)}
@@ -52,13 +52,13 @@ export default function AcceptInvite(){
     if(!pendingToken){setError('This invitation is missing its verification token. Please request a new invitation.');return;}
     setBusy(true);setError('');
     const redirectTo=`${window.location.origin}/accept-invite`;
-    window.location.href=`${SUPABASE_URL}/auth/v1/verify?token=${encodeURIComponent(pendingToken.tokenHash)}&type=${encodeURIComponent(pendingToken.type||'invite')}&redirect_to=${encodeURIComponent(redirectTo)}`;
+    fetch(`${SUPABASE_URL}/auth/v1/verify`,{method:'POST',headers:baseHeaders,body:JSON.stringify({token_hash:pendingToken.tokenHash,type:'invite'})}).then(async r=>{const b=await r.json();if(!r.ok||!b.access_token||b.user?.user_metadata?.compassu_account_setup_required!==true)throw new Error(b.msg||b.message||'Invalid invitation');setInviteSession(b);setEmail(b.user.email);setPendingToken(null);setReady(true);history.replaceState({},document.title,window.location.pathname)}).catch(e=>setError(e.message)).finally(()=>setBusy(false));
   }
 
   async function createPassword(){
     setBusy(true);setMessage('');setError('');
     try{
-      const session=getSession();
+      const session=inviteSession;
       if(!session?.access_token)throw new Error('This invitation is no longer active. Ask a CompassU administrator to send a new invitation.');
       if(password.length<8)throw new Error('Your password must be at least 8 characters long.');
       if(password!==confirmPassword)throw new Error('The passwords do not match.');
@@ -71,7 +71,7 @@ export default function AcceptInvite(){
         const confirmResponse=await fetch(`${SUPABASE_URL}/functions/v1/password-change-confirmation`,{method:'POST',headers:{...baseHeaders,Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({event:'account_created'})});
         confirmationSent=confirmResponse.ok;
       }catch(e){console.error('CompassU account confirmation email failed',e)}
-      localStorage.removeItem('compassu_session');sessionStorage.removeItem('compassu_confirmation_reloaded');
+      setInviteSession(null);
       setPassword('');setConfirmPassword('');setReady(false);
       setMessage(confirmationSent?'Your CompassU account is ready. Your password was created successfully, and a confirmation email has been sent. You can now log in.':'Your CompassU account is ready. Your password was created successfully. You can now log in.');
     }catch(e){setError(e.message)}finally{setBusy(false)}
