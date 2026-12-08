@@ -19,3 +19,6 @@ Global preview service-role, Resend and cron credentials are sensitive and their
 ## Release preview credential isolation
 
 Branch-specific Vercel preview overrides now set SUPABASE_URL to the isolated test project and replace inherited SUPABASE_SERVICE_ROLE_KEY and RESEND_API_KEY with deliberately inactive values. Privileged finance, account update, and email functionality may be unavailable in this preview; do not use this configuration for production. Supabase-hosted edge functions retain their own separate configuration. Redeploy and verify before authenticated testing.
+
+## Migration rehearsal (2026-12-08)
+All four release SQL scripts executed in order in the isolated test database using renamed rehearsal tables and a rolled-back transaction. Both tables had RLS enabled. Existing four maps copied successfully; an additional published catalog-sample with HTTPS source and assumptions was accepted. Separate cross-institution fixture test: KCC authenticated role saw four eligible maps, zero Valencia maps, zero drafts, one eligible branding record and zero Valencia branding records. Rehearsal tables removed by rollback. No production writes. This is database-role simulation, not an authenticated browser test or load test.
