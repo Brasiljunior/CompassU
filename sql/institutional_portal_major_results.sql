@@ -1,0 +1,9 @@
+create or replace function public.institutional_portal_major_results(p_tenant_id uuid,p_attempt_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.institution_memberships m join public.tenant_institutions t on t.id=m.tenant_institution_id join public.institutions i on i.id=t.catalog_institution_id where m.user_id=auth.uid() and m.tenant_institution_id=p_tenant_id and m.active and m.role='institution_admin' and t.active and i.sector between 1 and 6) then raise exception 'Institution administrator required' using errcode='42501'; end if;
+ if not exists(select 1 from public.assessment_attempts a join public.institution_student_assignments s on s.user_id=a.user_id and s.tenant_institution_id=p_tenant_id join public.institution_assessment_affiliations f on f.attempt_id=a.id and f.tenant_institution_id=p_tenant_id join public.institution_assessment_authorizations z on z.attempt_id=a.id and z.tenant_institution_id=p_tenant_id where a.id=p_attempt_id and a.status='completed' and z.approved and z.approved_at is not null and z.approved_at<=now() and z.revoked_at is null) then raise exception 'Assessment results not authorized' using errcode='42501'; end if;
+ return coalesce((select jsonb_agg(to_jsonb(r) order by r.rank) from (select m.name,m.cip_code,x.match_score,x.rank,m.career_cluster from public.major_matches x join public.majors m on m.id=x.major_id join public.assessment_attempts a on a.id=x.attempt_id and a.user_id=x.user_id where x.attempt_id=p_attempt_id order by x.rank limit 20) r),'[]'::jsonb);
+end $$;
+revoke all on function public.institutional_portal_major_results(uuid,uuid) from public,anon;
+grant execute on function public.institutional_portal_major_results(uuid,uuid) to authenticated;
