@@ -20,6 +20,6 @@ begin
  select career_cluster as name,count(*) as students from top_match where career_cluster is not null group by career_cluster having count(*)>=5 order by students desc,name limit 10
  )
  select jsonb_build_object('majors',coalesce((select jsonb_agg(to_jsonb(majors) order by students desc,name) from majors),'[]'::jsonb),'clusters',coalesce((select jsonb_agg(to_jsonb(clusters) order by students desc,name) from clusters),'[]'::jsonb'),'minimum_group_size',5,'basis','top stored major from latest authorized completed assessment'));
-end $$;
+end; $;
 revoke all on function public.institutional_portal_recommendation_analytics(uuid) from public,anon;
 grant execute on function public.institutional_portal_recommendation_analytics(uuid) to authenticated;
