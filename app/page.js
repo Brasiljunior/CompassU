@@ -1681,7 +1681,7 @@ function Nav({ session, onLogin, onStart, onLogout }) {
         ) : (
           <>
             <button className="btn ghost" onClick={onLogin}>
-              Log in
+              Student Log In
             </button>
             <button className="btn primary" onClick={onStart}>
               Find My Direction
