@@ -1,8 +1,10 @@
 create or replace function public.institutional_portal_recommendation_analytics(p_tenant_id uuid)
-returns jsonb language plpgsql stable security definer set search_path='' as $$
+returns jsonb language plpgsql stable security definer set search_path to ''
+AS $function$
+declare result jsonb;
 begin
  if auth.uid() is null or not exists(select 1 from public.institution_memberships m join public.tenant_institutions t on t.id=m.tenant_institution_id join public.institutions i on i.id=t.catalog_institution_id where m.user_id=auth.uid() and m.tenant_institution_id=p_tenant_id and m.active and m.role='institution_admin' and t.active and i.sector between 1 and 6) then raise exception 'Institution administrator required' using errcode='42501'; end if;
- return (with latest as (
+ with latest as (
  select distinct on (a.user_id) a.id,a.user_id
  from public.assessment_attempts a
  where a.status='completed'
@@ -19,7 +21,8 @@ begin
  ), clusters as (
  select career_cluster as name,count(*) as students from top_match where career_cluster is not null group by career_cluster having count(*)>=5 order by students desc,name limit 10
  )
- select jsonb_build_object('majors',coalesce((select jsonb_agg(to_jsonb(majors) order by students desc,name) from majors),'[]'::jsonb),'clusters',coalesce((select jsonb_agg(to_jsonb(clusters) order by students desc,name) from clusters),'[]'::jsonb'),'minimum_group_size',5,'basis','top stored major from latest authorized completed assessment'));
-end; $;
+ select jsonb_build_object('majors',coalesce((select jsonb_agg(to_jsonb(majors) order by students desc,name) from majors),'[]'::jsonb),'clusters',coalesce((select jsonb_agg(to_jsonb(clusters) order by students desc,name) from clusters),'[]'::jsonb),'minimum_group_size',5,'basis','top stored major from latest authorized completed assessment') into result;
+ return result;
+end $function$;
 revoke all on function public.institutional_portal_recommendation_analytics(uuid) from public,anon;
 grant execute on function public.institutional_portal_recommendation_analytics(uuid) to authenticated;
