@@ -14,11 +14,23 @@ export default function InstitutionalPortal() {
   const [token,setToken]=useState("");
   const [selected,setSelected]=useState("");
   const [overview,setOverview]=useState(null);
+  const [students,setStudents]=useState(null);
+  const [offset,setOffset]=useState(0);
+  const [rosterError,setRosterError]=useState("");
+  async function loadStudents(id,accessToken,start=0){
+    setStudents(null);setRosterError("");setOffset(start);
+    try{
+      const response=await fetch(url+"/rest/v1/rpc/institutional_portal_students",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({p_tenant_id:id,p_limit:50,p_offset:start})});
+      if(!response.ok)throw Error("Student roster unavailable.");
+      const rows=await response.json();if(!Array.isArray(rows))throw Error("Student roster unavailable.");
+      setStudents(rows);
+    }catch(error){setRosterError(error.message);}
+  }
   async function loadOverview(id,accessToken) {
-    setOverview(null);setSelected(id);setMessage("");
+    setOverview(null);setStudents(null);setRosterError("");setOffset(0);setSelected(id);setMessage("");
     const response=await fetch(url+"/rest/v1/rpc/institutional_portal_overview",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({p_tenant_id:id})});
     if(!response.ok) throw new Error("Institutional statistics unavailable. Sign in again if your access has expired.");
-    setOverview(await response.json());
+    setOverview(await response.json());await loadStudents(id,accessToken);
   }
   async function login(e) {
     e.preventDefault();
@@ -44,12 +56,15 @@ export default function InstitutionalPortal() {
     <p>Secure access for authorized college and university representatives.</p>
     {!configured && <p role="alert">Institutional test environment is not configured.</p>}
     {memberships.length ? <section>
-      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setOverview(null);setSelected("");setMessage("");}}>Sign out</button></div>
+      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setOverview(null);setStudents(null);setRosterError("");setOffset(0);setSelected("");setMessage("");}}>Sign out</button></div>
       <label>Home institution <select value={selected} disabled={busy} onChange={async e=>{setBusy(true);try{await loadOverview(e.target.value,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>{memberships.map(m=><option key={m.tenant_institution_id} value={m.tenant_institution_id}>{m.tenant_institutions?.name || "Institution"}</option>)}</select></label>
       <p>All-time participation · verified institutional assignments and assessment affiliations only</p>
       {busy?<p>Loading institutional statistics…</p>:overview?<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:16,margin:"24px 0"}}>{[["Assigned students","assigned_students"],["Assessments started","started_students"],["Assessments completed","completed_students"],["Outstanding assessments","outstanding_students"],["Completion rate","completion_rate"]].map(([label,k])=><article key={k} style={{border:"1px solid #dce5ef",borderRadius:14,padding:20,background:"#fff",color:"#14284e"}}><div>{label}</div><strong style={{fontSize:32}}>{overview[k]==null?"—":Number(overview[k]).toLocaleString()+(k==="completion_rate"?"%":"")}</strong></article>)}</div>
       {overview.assigned_students===0?<p>No verified student assignments are available. This does not mean the institution has no CompassU users.</p>:<><h3>Assessment completion</h3><progress max={100} value={overview.completion_rate||0} style={{width:"100%"}}/><p>{overview.completed_students} of {overview.assigned_students} assigned students completed an affiliated assessment.</p></>}</>:<p>Statistics unavailable.</p>}
       <button className="btn ghost" disabled={busy} onClick={async()=>{setBusy(true);try{await loadOverview(selected,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>Refresh statistics</button>
+      <section style={{marginTop:32}}><h2>Student Management</h2><p>Verified students and affiliated assessment activity only.</p>
+      {rosterError?<p role="alert">{rosterError}</p>:busy||students===null?<p>Student roster loading or unavailable.</p>:students.length===0?<p>No verified students on this page.</p>:<div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left",borderCollapse:"collapse"}}><thead><tr><th>Student</th><th>Assessment status</th><th>Last activity</th></tr></thead><tbody>{students.map(s=><tr key={s.student_id}><td style={{padding:"12px 8px"}}>{[s.first_name,s.last_name].filter(Boolean).join(" ")||"Name unavailable"}</td><td>{s.assessment_status}</td><td>{s.last_activity?new Date(s.last_activity).toLocaleDateString():"—"}</td></tr>)}</tbody></table></div>}
+      <div style={{display:"flex",gap:12,alignItems:"center",marginTop:16}}><button className="btn ghost" disabled={busy||offset===0} onClick={async()=>{setBusy(true);try{await loadStudents(selected,token,Math.max(0,offset-50));}finally{setBusy(false);}}}>Previous</button><span>Page {Math.floor(offset/50)+1}</span><button className="btn ghost" disabled={busy||!students||students.length<50} onClick={async()=>{setBusy(true);try{await loadStudents(selected,token,offset+50);}finally{setBusy(false);}}}>Next</button></div></section>
       </section> :
     <form onSubmit={login} style={{display:"grid",gap:16,maxWidth:440}}>
       <label>Institutional email<input style={{display:"block",width:"100%"}} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
