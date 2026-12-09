@@ -11,6 +11,15 @@ export default function InstitutionalPortal() {
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [memberships,setMemberships]=useState([]);
+  const [token,setToken]=useState("");
+  const [selected,setSelected]=useState("");
+  const [overview,setOverview]=useState(null);
+  async function loadOverview(id,accessToken) {
+    setOverview(null);setSelected(id);setMessage("");
+    const response=await fetch(url+"/rest/v1/rpc/institutional_portal_overview",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+accessToken,"Content-Type":"application/json"},body:JSON.stringify({p_tenant_id:id})});
+    if(!response.ok) throw new Error("Institutional statistics unavailable. Sign in again if your access has expired.");
+    setOverview(await response.json());
+  }
   async function login(e) {
     e.preventDefault();
     if (!configured || busy) return;
@@ -24,16 +33,24 @@ export default function InstitutionalPortal() {
       const rows=await result.json();
       if(!Array.isArray(rows)||!rows.length) throw new Error("This account does not have an active college or university administrator membership.");
       setMemberships(rows);
-      setMessage("Institutional membership verified. Dashboard access is not yet enabled.");
+      setToken(session.access_token);
+      await loadOverview(rows[0].tenant_institution_id,session.access_token);
     } catch(error) {setMessage(error.message || "Unable to sign in.");}
     finally {setPassword("");setBusy(false);}
   }
-  return <main style={{maxWidth:720,margin:"48px auto",padding:24}}>
+  return <main style={{maxWidth:1120,margin:"48px auto",padding:24}}>
     <a href="/">← CompassU home</a>
     <h1>CompassU Institutional Intelligence</h1>
     <p>Secure access for authorized college and university representatives.</p>
     {!configured && <p role="alert">Institutional test environment is not configured.</p>}
-    {memberships.length ? <section><h2>Membership verified</h2><p>{memberships.length} active institutional administrator membership(s).</p><ul>{memberships.map(m=><li key={m.tenant_institution_id}>{m.tenant_institutions?.name || "Institution"}</li>)}</ul><button className="btn ghost" onClick={()=>{setMemberships([]);setMessage("");}}>Return to sign in</button></section> :
+    {memberships.length ? <section>
+      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setOverview(null);setSelected("");setMessage("");}}>Sign out</button></div>
+      <label>Home institution <select value={selected} disabled={busy} onChange={async e=>{setBusy(true);try{await loadOverview(e.target.value,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>{memberships.map(m=><option key={m.tenant_institution_id} value={m.tenant_institution_id}>{m.tenant_institutions?.name || "Institution"}</option>)}</select></label>
+      <p>All-time participation · verified institutional assignments and assessment affiliations only</p>
+      {busy?<p>Loading institutional statistics…</p>:overview?<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:16,margin:"24px 0"}}>{[["Assigned students","assigned_students"],["Assessments started","started_students"],["Assessments completed","completed_students"],["Outstanding assessments","outstanding_students"],["Completion rate","completion_rate"]].map(([label,k])=><article key={k} style={{border:"1px solid #dce5ef",borderRadius:14,padding:20,background:"#fff",color:"#14284e"}}><div>{label}</div><strong style={{fontSize:32}}>{overview[k]==null?"—":Number(overview[k]).toLocaleString()+(k==="completion_rate"?"%":"")}</strong></article>)}</div>
+      {overview.assigned_students===0?<p>No verified student assignments are available. This does not mean the institution has no CompassU users.</p>:<><h3>Assessment completion</h3><progress max={100} value={overview.completion_rate||0} style={{width:"100%"}}/><p>{overview.completed_students} of {overview.assigned_students} assigned students completed an affiliated assessment.</p></>}</>:<p>Statistics unavailable.</p>}
+      <button className="btn ghost" disabled={busy} onClick={async()=>{setBusy(true);try{await loadOverview(selected,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>Refresh statistics</button>
+      </section> :
     <form onSubmit={login} style={{display:"grid",gap:16,maxWidth:440}}>
       <label>Institutional email<input style={{display:"block",width:"100%"}} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label>Password<input style={{display:"block",width:"100%"}} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
