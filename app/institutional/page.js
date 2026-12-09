@@ -23,6 +23,11 @@ export default function InstitutionalPortal() {
   const [appliedSearch,setAppliedSearch]=useState(""),[appliedStatus,setAppliedStatus]=useState("");
   const [detail,setDetail]=useState(null);
   const [majorResults,setMajorResults]=useState(null),[majorError,setMajorError]=useState("");
+  async function downloadPdf(){
+    if(busy||!overview||!selected)return;
+    setBusy(true);setMessage("");
+    try{const {downloadExecutivePdf}=await import("./executivePdf");await downloadExecutivePdf({institution:memberships.find(m=>m.tenant_institution_id===selected)?.tenant_institutions?.name||"Institution",overview,trends,analytics});}catch(e){setMessage("Unable to generate executive PDF.");}finally{setBusy(false);}
+  }
   function downloadSummary(){
     if(busy||!overview||!selected)return;
     const institution=memberships.find(m=>m.tenant_institution_id===selected)?.tenant_institutions?.name||"Institution";
@@ -80,7 +85,7 @@ export default function InstitutionalPortal() {
     <p>Secure access for authorized college and university representatives.</p>
     {!configured && <p role="alert">Institutional test environment is not configured.</p>}
     {memberships.length ? <section>
-      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy||!overview} onClick={downloadSummary}>Download executive summary (CSV)</button><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setDetail(null);setMajorResults(null);setMajorError("");setOverview(null);setAnalytics(null);setAnalyticsError("");setTrends(null);setTrendError("");setStudents(null);setRosterError("");setOffset(0);setSearch("");setStatus("");setAppliedSearch("");setAppliedStatus("");setSelected("");setMessage("");}}>Sign out</button></div>
+      <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy||!overview} onClick={downloadSummary}>Download executive summary (CSV)</button><button className="btn ghost" disabled={busy||!overview} onClick={downloadPdf}>Download executive summary (PDF)</button><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setDetail(null);setMajorResults(null);setMajorError("");setOverview(null);setAnalytics(null);setAnalyticsError("");setTrends(null);setTrendError("");setStudents(null);setRosterError("");setOffset(0);setSearch("");setStatus("");setAppliedSearch("");setAppliedStatus("");setSelected("");setMessage("");}}>Sign out</button></div>
       <label>Home institution <select value={selected} disabled={busy} onChange={async e=>{setBusy(true);try{await loadOverview(e.target.value,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>{memberships.map(m=><option key={m.tenant_institution_id} value={m.tenant_institution_id}>{m.tenant_institutions?.name || "Institution"}</option>)}</select></label>
       <p>All-time participation · verified institutional assignments and assessment affiliations only</p>
       {busy?<p>Loading institutional statistics…</p>:overview?<><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(175px,1fr))",gap:16,margin:"24px 0"}}>{[["Assigned students","assigned_students"],["Assessments started","started_students"],["Assessments completed","completed_students"],["Outstanding assessments","outstanding_students"],["Completion rate","completion_rate"]].map(([label,k])=><article key={k} style={{border:"1px solid #dce5ef",borderRadius:14,padding:20,background:"#fff",color:"#14284e"}}><div>{label}</div><strong style={{fontSize:32}}>{overview[k]==null?"—":Number(overview[k]).toLocaleString()+(k==="completion_rate"?"%":"")}</strong></article>)}</div>
