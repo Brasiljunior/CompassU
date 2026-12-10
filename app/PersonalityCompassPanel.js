@@ -9,7 +9,7 @@ const SUPABASE_KEY=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||'sb_publish
 
 export default function PersonalityCompassPanel(){
  const pathname=usePathname();
- if(!pathname||pathname==='/admin'||pathname.startsWith('/admin/'))return null;
+ if(!pathname||pathname==='/admin'||pathname.startsWith('/admin/')||pathname==='/institutional'||pathname.startsWith('/institutional/'))return null;
  return <StudentPersonalityCompassPanel/>;
 }
 
