@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect} from "react";
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const configured=url==="https://xvvgalifibyqwebasalx.supabase.co"&&!!key;
@@ -17,11 +17,11 @@ export default function Provision(){
  async function verifyStudent(e){e.preventDefault();if(!configured||!token||busy||!institution||!student.trim()||evidence.trim().length<8)return;
  if(!window.confirm("Verify this student's assignment to the selected institution?"))return;
  B(true);M("");try{const result=await request("/rest/v1/rpc/verify_portal_student_assignment",token,{p_user_email:student.trim(),p_tenant_id:institution,p_evidence:evidence.trim()});M(result);SetStudent("");SetEvidence("");}catch(e){M(e.message);}finally{B(false);}}
+ async function authorize(access){if(!access||await request("/rest/v1/rpc/is_compassu_master_admin",access,{})!==true)throw Error("Master Administrator access required.");const rows=await request("/rest/v1/rpc/institutional_portal_access_list",access,{});I(rows.map(r=>({id:r.tenant_institution_id,name:r.tenant_institutions.name})));T(access);}
+ useEffect(()=>{if(!configured)return;let access;try{access=JSON.parse(localStorage.getItem("compassu_session")||"null")?.access_token;}catch{}if(!access)return;B(true);authorize(access).catch(()=>M("Please verify your Master Administrator credentials again.")).finally(()=>B(false));},[]);
  async function login(e){e.preventDefault();if(!configured||busy)return;B(true);M("");try{
  const s=await request("/auth/v1/token?grant_type=password",null,{email,password});
- if(!s.access_token||await request("/rest/v1/rpc/is_compassu_master_admin",s.access_token,{})!==true)throw Error("Master Administrator access required.");
- const rows=await request("/rest/v1/tenant_institutions?select=id,name,institutions!inner(sector)&active=eq.true&institutions.sector=in.(1,2,3,4,5,6)&order=name",s.access_token);
- I(rows);T(s.access_token);
+ await authorize(s.access_token);
  }catch(e){M(e.message);}finally{P("");B(false);}}
  async function change(active){if(!configured||!token||busy||!institution||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target.trim()))return;if(!window.confirm((active?"Activate":"Revoke")+" institutional administrator access for "+target+" at "+(institutions.find(i=>i.id===institution)?.name||"selected institution")+"?"))return;B(true);M("");try{
  if(await request("/rest/v1/rpc/is_compassu_master_admin",token,{})!==true)throw Error("Master Administrator access required.");
