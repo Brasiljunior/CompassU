@@ -1683,7 +1683,7 @@ function Nav({ session, onLogin, onStart, onLogout }) {
             <button className="btn ghost" onClick={onLogin}>
               Student Log In
             </button>
-            {onLogin && <a className="btn primary" href="/institutional">Institutional Log In</a>}
+            {/* Institutional Log In temporarily hidden pending administrator onboarding readiness. */}
             <button className="btn primary" onClick={onStart}>
               Find My Direction
             </button>
