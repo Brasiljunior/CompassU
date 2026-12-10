@@ -15,7 +15,7 @@ begin
  ), ranked as (
  select *,round(alignment_score::numeric*100,1) as match_score,null::text as transfer_target from scored where alignment_score>=0.45 or alignment_label<>'Aligned Home Program' order by alignment_score desc,completions_total desc nulls last,major_id limit 5
  ), fallback as (
- select o.*,s.name as selected_major,null::numeric as alignment_score,'General Transfer Option'::text as alignment_label,null::numeric as match_score,s.name as transfer_target from offered o cross join selected s where o.cip_code like '24.01%' and 3=any(o.award_levels) and s.cip_code not like '24.%' and not exists(select 1 from ranked r where r.major_id=o.major_id) and (select count(*) from ranked)<5 order by o.completions_total desc nulls last,o.major_id limit 1
+ select o.*,s.name as selected_major,null::numeric as alignment_score,'General Transfer Option'::text as alignment_label,null::numeric as match_score,s.name as transfer_target from offered o cross join selected s where o.cip_code like '24.01%' and o.award_levels @> '[3]'::jsonb and s.cip_code not like '24.%' and not exists(select 1 from ranked r where r.major_id=o.major_id) and (select count(*) from ranked)<5 order by o.completions_total desc nulls last,o.major_id limit 1
  ), combined as (select * from ranked union all select * from fallback)
  select coalesce(jsonb_agg(to_jsonb(combined) order by alignment_score desc nulls last,completions_total desc nulls last,major_id),'[]'::jsonb) from combined
  );
