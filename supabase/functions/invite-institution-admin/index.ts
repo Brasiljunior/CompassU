@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const cors={"Access-Control-Allow-Origin":"https://www.getcompassu.com","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS"};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json"}});
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
@@ -18,6 +18,7 @@ Deno.serve(async req=>{
  if(!duplicate.ok)return json({error:"Unable to verify existing account"},503);
  if(await duplicate.json()===true)return json({error:"Account already exists. Use Activate access for this account."},409);
  if(b.validate_only===true)return json({ok:true,validation_only:true});
+ if(Deno.env.get("INSTITUTION_ADMIN_INVITATIONS_ENABLED")!=="true")return json({error:"Invitation delivery is disabled during validation"},503);
  const reservation=await fetch(url+"/rest/v1/institution_admin_invitation_log",{method:"POST",headers:{...sh,Prefer:"return=representation"},body:JSON.stringify({tenant_institution_id:tenant,email,invited_by:user.id,status:"pending"})});
  if(!reservation.ok)return json({error:"Invitation already recorded or reservation unavailable. Review invitation status before retrying."},409);
  const rows=await reservation.json(),id=rows[0]?.id;if(!id)return json({error:"Invitation reservation unavailable"},503);
