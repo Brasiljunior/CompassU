@@ -14,6 +14,9 @@ Deno.serve(async req=>{
  const b=await req.json(),email=String(b.email||"").trim().toLowerCase(),tenant=String(b.tenant_id||""),first=String(b.first_name||"").trim().slice(0,100),last=String(b.last_name||"").trim().slice(0,100);
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!first||!last||!/^[0-9a-f-]{36}$/i.test(tenant))return json({error:"Valid name, email and institution required"},400);
  const list=await fetch(url+"/rest/v1/rpc/institutional_portal_access_list",{method:"POST",headers:uh,body:"{}"});if(!list.ok||!(await list.json()).some((x:any)=>x.tenant_institution_id===tenant))return json({error:"Institution unavailable"},400);
+ const duplicate=await fetch(url+"/rest/v1/rpc/institution_admin_invite_account_exists",{method:"POST",headers:uh,body:JSON.stringify({p_email:email})});
+ if(!duplicate.ok)return json({error:"Unable to verify existing account"},503);
+ if(await duplicate.json()===true)return json({error:"Account already exists. Use Activate access for this account."},409);
  if(b.validate_only===true)return json({ok:true,validation_only:true});
  return json({error:"Invitation delivery is not enabled until account creation and recovery checks are validated."},503);
  }catch{return json({error:"Unable to process invitation"},500);}
