@@ -4,7 +4,7 @@ import AcademicRoadmap from "../AcademicRoadmap";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const configured = url === "https://myiusiynsdxsnwbtngad.supabase.co" && !!key;
+const configured = url === "https://xvvgalifibyqwebasalx.supabase.co" && !!key;
 
 export default function InstitutionalPortal() {
   const [email,setEmail]=useState("");
@@ -82,7 +82,7 @@ export default function InstitutionalPortal() {
     <a href="/">← CompassU home</a>
     <h1>CompassU Institutional Intelligence</h1>
     <p>Secure access for authorized college and university representatives.</p>
-    {!configured && <p role="alert">Institutional test environment is not configured.</p>}
+    {!configured && <p role="alert">Institutional portal is not configured.</p>}
     {memberships.length ? <section>
       <div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",alignItems:"center"}}><h2>Executive Dashboard</h2><button className="btn ghost" disabled={busy||!overview} onClick={()=>downloadPdf()}>Download executive summary (PDF)</button><button className="btn ghost" disabled={busy} onClick={()=>{setToken("");setMemberships([]);setDetail(null);setMajorResults(null);setHomeMajors(null);setHomeMajorError("");setMajorError("");setOverview(null);setAnalytics(null);setAnalyticsError("");setTrends(null);setTrendError("");setStudents(null);setRosterError("");setOffset(0);setSearch("");setStatus("");setAppliedSearch("");setAppliedStatus("");setSelected("");setMessage("");}}>Sign out</button></div>
       <label>Home institution <select value={selected} disabled={busy} onChange={async e=>{setBusy(true);try{await loadOverview(e.target.value,token);}catch(error){setMessage(error.message);}finally{setBusy(false);}}}>{memberships.map(m=><option key={m.tenant_institution_id} value={m.tenant_institution_id}>{m.tenant_institutions?.name || "Institution"}</option>)}</select></label>
