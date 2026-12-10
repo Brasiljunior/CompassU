@@ -64,19 +64,24 @@ export default function InstitutionalPortal() {
   async function login(e) {
     e.preventDefault();
     if (!configured || busy) return;
-    setBusy(true); setMessage(""); setMemberships([]);setToken("");setDetail(null);setMajorResults(null);setMajorError("");
+    const form=e.currentTarget;
+    const fields=new FormData(form);
+    const loginEmail=String(fields.get("email")||email).trim();
+    const loginPassword=String(fields.get("password")||password);
+    if(!loginEmail||!loginPassword){setMessage("Enter your institutional email and password.");return;}
+    setBusy(true); setMessage("Verifying institutional credentials…"); setMemberships([]);setToken("");setDetail(null);setMajorResults(null);setMajorError("");
     try {
-      const response=await fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const response=await fetch(url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:key,"Content-Type":"application/json"},signal:AbortSignal.timeout(20000),body:JSON.stringify({email:loginEmail,password:loginPassword})});
       const session=await response.json();
       if(!response.ok || !session.access_token || !session.user?.id) throw new Error("Unable to sign in. Check your credentials.");
-      const result=await fetch(url+"/rest/v1/institution_memberships?select=tenant_institution_id,role,tenant_institutions!inner(name,active,institutions!inner(sector))&tenant_institutions.active=eq.true&tenant_institutions.institutions.sector=in.(1,2,3,4,5,6)&role=eq.institution_admin&active=eq.true&user_id=eq."+encodeURIComponent(session.user.id),{headers:{apikey:key,Authorization:"Bearer "+session.access_token}});
+      const result=await fetch(url+"/rest/v1/institution_memberships?select=tenant_institution_id,role,tenant_institutions!inner(name,active,institutions!inner(sector))&tenant_institutions.active=eq.true&tenant_institutions.institutions.sector=in.(1,2,3,4,5,6)&role=eq.institution_admin&active=eq.true&user_id=eq."+encodeURIComponent(session.user.id),{signal:AbortSignal.timeout(20000),headers:{apikey:key,Authorization:"Bearer "+session.access_token}});
       if(!result.ok) throw new Error("Unable to verify institutional access.");
       const rows=await result.json();
       if(!Array.isArray(rows)||!rows.length) throw new Error("This account does not have an active college or university administrator membership.");
       setMemberships(rows);
       setToken(session.access_token);
       await loadOverview(rows[0].tenant_institution_id,session.access_token);
-    } catch(error) {setMessage(error.message || "Unable to sign in.");}
+    } catch(error) {setMessage(error.name==="TimeoutError"?"The login request timed out. Please try again.":error.message || "Unable to sign in.");}
     finally {setPassword("");setBusy(false);}
   }
   return <main style={{maxWidth:1120,margin:"48px auto",padding:24}}>
@@ -96,11 +101,11 @@ export default function InstitutionalPortal() {
       <div style={{display:"flex",gap:12,alignItems:"center",marginTop:16}}><button className="btn ghost" disabled={busy||offset===0} onClick={async()=>{setBusy(true);try{await loadStudents(selected,token,Math.max(0,offset-50));}finally{setBusy(false);}}}>Previous</button><span>Page {Math.floor(offset/50)+1}</span><button className="btn ghost" disabled={busy||!students||students.length<50} onClick={async()=>{setBusy(true);try{await loadStudents(selected,token,offset+50);}finally{setBusy(false);}}}>Next</button></div>{detail&&<article style={{marginTop:24,border:"1px solid #dce5ef",borderRadius:14,padding:20}}><button className="btn ghost" disabled={busy} onClick={()=>{setDetail(null);setMajorResults(null);setMajorError("");}}>Close details</button><h3>{[detail.first_name,detail.last_name].filter(Boolean).join(" ")||"Student"} — Assessment history</h3><p>Verified institutional assessments only. Showing up to 100 most recent attempts.</p>{detail.attempts?.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Status</th><th>Started</th><th>Completed</th><th>Recommendations</th></tr></thead><tbody>{detail.attempts.map(a=><tr key={a.id}><td>{a.status}</td><td>{a.started_at?new Date(a.started_at).toLocaleDateString():"—"}</td><td>{a.completed_at?new Date(a.completed_at).toLocaleDateString():"—"}</td><td>{a.status==="completed"?<button className="btn ghost" disabled={busy} onClick={()=>openMajors(a.id)}>View majors</button>:"—"}</td></tr>)}</tbody></table></div>:<p>No affiliated assessment history.</p>}{majorError&&<p role="alert">{majorError}</p>}{majorResults!==null&&<section><h3>Academic recommendations — selected assessment</h3><p>Stored assessment matches; not necessarily programs offered by the home institution.</p>{majorResults.length?<div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Rank</th><th>Major</th><th>Stored alignment score</th><th>CIP</th><th>Career cluster</th></tr></thead><tbody>{majorResults.map((m,i)=><tr key={i}><td>{m.rank}</td><td>{m.name}</td><td>{m.match_score??"—"}</td><td>{m.cip_code||"—"}</td><td>{m.career_cluster||"—"}</td></tr>)}</tbody></table></div>:<p>No stored major recommendations for this assessment.</p>}</section>}</article>}</section>
       </section> :
     <form onSubmit={login} style={{display:"grid",gap:16,maxWidth:440}}>
-      <label>Institutional email<input style={{display:"block",width:"100%"}} type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <label>Password<input style={{display:"block",width:"100%"}} type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-      <button className="btn primary" disabled={!configured||busy}>{busy?"Verifying…":"Institutional Log In"}</button>
-    </form>}
-    <p role="status">{message}</p>
+      <label>Institutional email<input style={{display:"block",width:"100%"}} name="email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
+      <label>Password<input style={{display:"block",width:"100%"}} name="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      <button type="submit" className="btn primary" disabled={!configured||busy}>{busy?"Verifying…":"Institutional Log In"}</button>
+    <p role="status" aria-live="polite">{message}</p></form>}
+    {memberships.length>0&&<p role="status">{message}</p>}
     <p>Access is invitation only. Contact your CompassU administrator for assistance.</p>
   </main>;
 }
