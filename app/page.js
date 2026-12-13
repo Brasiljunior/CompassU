@@ -6,7 +6,10 @@ import AcademicRoadmap from "./AcademicRoadmap";
 import { getCareerDescription, careerDescriptionNote } from "./careerDescriptions";
 
 const previewDatabase = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
-const previewDatabaseValid = process.env.NEXT_PUBLIC_SUPABASE_URL === "https://myiusiynsdxsnwbtngad.supabase.co" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+const previewDatabaseValid = [
+  "https://myiusiynsdxsnwbtngad.supabase.co",
+  "https://duzvkurlylnjixlhvwfk.supabase.co",
+].includes(process.env.NEXT_PUBLIC_SUPABASE_URL) && Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 const SUPABASE_URL =
   previewDatabase ? (previewDatabaseValid ? process.env.NEXT_PUBLIC_SUPABASE_URL : 'https://invalid.invalid') : process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "https://xvvgalifibyqwebasalx.supabase.co";
