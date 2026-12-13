@@ -25,17 +25,23 @@ Deno.serve(async req=>{
  if(await duplicate.json()===true)return json({error:"Account already exists. Use Activate access for this account."},409);
  if(b.validate_only===true)return json({ok:true,validation_only:true});
  if(Deno.env.get("INSTITUTION_ADMIN_INVITATIONS_ENABLED")!=="true")return json({error:"Invitation delivery is disabled during validation"},503);
+ const acceptanceUrls: Record<string, string> = {
+   "https://xvvgalifibyqwebasalx.supabase.co": "https://www.getcompassu.com/accept-invite",
+   "https://duzvkurlylnjixlhvwfk.supabase.co": "https://compassu-test-fkgza3nb4-servnexa.vercel.app/accept-invite",
+ };
+ const acceptanceUrl = acceptanceUrls[url];
+ if(!acceptanceUrl)return json({error:"Invitation acceptance URL is unavailable for this environment"},503);
  const reservation=await fetch(url+"/rest/v1/institution_admin_invitation_log",{method:"POST",headers:{...sh,Prefer:"return=representation"},body:JSON.stringify({tenant_institution_id:tenant,email,invited_by:user.id,status:"pending"})});
  if(!reservation.ok)return json({error:"Invitation already recorded or reservation unavailable. Review invitation status before retrying."},409);
  const rows=await reservation.json(),id=rows[0]?.id;if(!id)return json({error:"Invitation reservation unavailable"},503);
  const mark=async(status:string,provider_id?:string)=>{const response=await fetch(url+"/rest/v1/institution_admin_invitation_log?id=eq."+id,{method:"PATCH",headers:sh,body:JSON.stringify({status,provider_id:provider_id||null})});return response.ok;};
  try{
- const generated=await fetch(url+"/auth/v1/admin/generate_link",{method:"POST",headers:sh,body:JSON.stringify({type:"invite",email,data:{first_name:first,last_name:last,compassu_account_setup_required:true},redirect_to:"https://www.getcompassu.com/accept-invite"})});
+ const generated=await fetch(url+"/auth/v1/admin/generate_link",{method:"POST",headers:sh,body:JSON.stringify({type:"invite",email,data:{first_name:first,last_name:last,compassu_account_setup_required:true},redirect_to:acceptanceUrl})});
  const g=await generated.json();const hash=g.properties?.hashed_token||g.hashed_token;
  if(!generated.ok||!hash)throw Error("Account creation failed");
  const assigned=await fetch(url+"/rest/v1/rpc/set_compassu_admin_membership",{method:"POST",headers:uh,body:JSON.stringify({p_user_email:email,p_role:"institution_admin",p_tenant_institution_id:tenant,p_active:true})});
  if(!assigned.ok)throw Error("Institution assignment failed");
- const link="https://www.getcompassu.com/accept-invite?type=invite&token_hash="+encodeURIComponent(hash);
+ const link=acceptanceUrl+"?type=invite&token_hash="+encodeURIComponent(hash);
  const sent=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resend,"Content-Type":"application/json","Idempotency-Key":"institution-admin-"+id},body:JSON.stringify({from:Deno.env.get("COMPASSU_FROM_EMAIL")||"CompassU <results@mail.getcompassu.com>",to:[email],subject:"Your CompassU institutional administrator invitation",html:'<h2>Welcome to CompassU</h2><p>You have been invited to manage your institution in CompassU.</p><p><a href="'+link+'">Set up your administrator account</a></p><p>After creating your password, use Institutional Log In at www.getcompassu.com.</p>'})});
  const delivery=await sent.json();if(!sent.ok)throw Error("Email delivery failed");
  if(!await mark("sent",delivery.id))return json({error:"Invitation submitted; tracking update failed. Do not resend automatically."},502);
