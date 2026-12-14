@@ -4,7 +4,10 @@ import AcademicRoadmap from "../AcademicRoadmap";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const configured = url === "https://xvvgalifibyqwebasalx.supabase.co" && !!key;
+const expectedUrl = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview"
+  ? "https://duzvkurlylnjixlhvwfk.supabase.co"
+  : "https://xvvgalifibyqwebasalx.supabase.co";
+const configured = url === expectedUrl && Boolean(key);
 
 export default function InstitutionalPortal() {
   const [email,setEmail]=useState("");
