@@ -1683,7 +1683,9 @@ function Nav({ session, onLogin, onStart, onLogout }) {
             <button className="btn ghost" onClick={onLogin}>
               Student Log In
             </button>
-            {/* Institutional Log In temporarily hidden pending administrator onboarding readiness. */}
+            {!previewDatabase && SUPABASE_URL === "https://xvvgalifibyqwebasalx.supabase.co" && SUPABASE_KEY && (
+              <a className="btn ghost" href="/institutional">Institutional Log In</a>
+            )}
             <button className="btn primary" onClick={onStart}>
               Find My Direction
             </button>
