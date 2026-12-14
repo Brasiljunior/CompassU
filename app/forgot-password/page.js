@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://xvvgalifibyqwebasalx.supabase.co';
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_lWtjaYYRk4hd1Bb-yKG3eA_CxF4CW9-';
@@ -11,6 +11,11 @@ export default function ForgotPassword(){
   const[message,setMessage]=useState('');
   const[error,setError]=useState('');
   const[busy,setBusy]=useState(false);
+
+  const [institutional,setInstitutional]=useState(false);
+  useEffect(()=>{
+    setInstitutional(new URLSearchParams(window.location.search).get('from')==='institutional');
+  },[]);
 
   async function sendReset(){
     setBusy(true);setMessage('');setError('');
@@ -38,7 +43,7 @@ export default function ForgotPassword(){
       {message&&<div className="success">{message}</div>}
       {error&&<div className="error">{error}</div>}
       <button className="btn primary wide" disabled={busy} onClick={sendReset}>{busy?'Sending…':'Send Password Reset Link'}</button>
-      <div style={{marginTop:18,textAlign:'center'}}><a href="/" className="muted">Return to login</a></div>
+      <div style={{marginTop:18,textAlign:'center'}}><a href={institutional?'/institutional':'/'} className="muted">{institutional?'Return to Institutional Log In':'Return to login'}</a></div>
     </div></div>
   </div>;
 }

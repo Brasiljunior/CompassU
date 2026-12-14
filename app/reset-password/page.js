@@ -148,7 +148,10 @@ export default function ResetPassword(){
       <h2>Create a new password</h2>
       {message?<>
         <div className="success">{message}</div>
-        <a className="btn primary wide" href="/">Return to CompassU</a>
+        <div style={{display:'grid',gap:10}}>
+          <a className="btn primary wide" href="/">Return to CompassU</a>
+          <a className="btn ghost wide" href="/institutional">Institutional Log In</a>
+        </div>
       </>:pendingTokenHash?<>
         <p className="muted">For your security, password reset links are not activated until you confirm the request here. This prevents email security scanners from using the one-time link before you do.</p>
         {error&&<div className="error">{error}</div>}

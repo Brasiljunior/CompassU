@@ -98,6 +98,7 @@ export default function InstitutionalPortal() {
       <label>Institutional email<input style={{display:"block",width:"100%"}} name="email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label>Password<input style={{display:"block",width:"100%"}} name="password" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
       <button type="submit" className="btn primary" disabled={!configured||busy}>{busy?"Verifying…":"Institutional Log In"}</button>
+      <a href="/forgot-password?from=institutional">Forgot password?</a>
     <p role="status" aria-live="polite">{message}</p></form>}
     {memberships.length>0&&<p role="status">{message}</p>}
     <p>Access is invitation only. Contact your CompassU administrator for assistance.</p>
