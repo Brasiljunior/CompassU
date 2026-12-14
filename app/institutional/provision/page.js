@@ -13,7 +13,53 @@ export default function Provision(){
  const [search,SetSearch]=useState(""),[statusFilter,SetStatusFilter]=useState("all");
  const visibleDirectory=directory.filter(d=>(!institution||d.institution_id===institution)&&(statusFilter==="all"||d.active===(statusFilter==="active"))&&[d.name,d.email,d.institution].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase())));
  const [first,SetFirst]=useState(""),[last,SetLast]=useState(""),[inviteEmail,SetInviteEmail]=useState("");
- async function validateInvite(e){e?.preventDefault();if(busy)return;if(!token||!institution){M("Select an institution and verify your login.");return;}if(!first.trim()||!last.trim()||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail.trim())){M("Enter a first name, last name and valid email address.");return;}B(true);M("Validating invitation details…");try{const result=await request("/functions/v1/invite-institution-admin",token,{first_name:first,last_name:last,email:inviteEmail,tenant_id:institution,validate_only:true});M(result.validation_only?"Invitation details validated. No invitation sent.":"Validation unsuccessful.");}catch(e){M(e.message);}finally{B(false);}}
+ async function submitInvitation(send) {
+  if (busy) return;
+  const selectedInstitution = institutions.find(item => item.id === institution);
+  if (!token || !selectedInstitution) {
+   M("Select an institution and verify your login.");
+   return;
+  }
+  const recipient = inviteEmail.trim();
+  if (!first.trim() || !last.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+   M("Enter a first name, last name and valid email address.");
+   return;
+  }
+  if (send && !window.confirm("Send an institutional administrator invitation to " + recipient + " for " + selectedInstitution.name + "?")) return;
+
+  B(true);
+  M(send ? "Sending invitation…" : "Validating invitation details…");
+  try {
+   const result = await request("/functions/v1/invite-institution-admin", token, {
+    first_name: first.trim(),
+    last_name: last.trim(),
+    email: recipient,
+    tenant_id: selectedInstitution.id,
+    validate_only: !send,
+   });
+   if (!send) {
+    M(result?.validation_only ? "Invitation details validated." : "Validation unsuccessful.");
+    return;
+   }
+   if (result?.status !== "sent") throw Error("Unexpected invitation status.");
+   SetFirst("");
+   SetLast("");
+   SetInviteEmail("");
+   M("Invitation sent to " + recipient + " for " + selectedInstitution.name + ".");
+   const [directoryResult, invitationsResult] = await Promise.allSettled([
+    request("/rest/v1/rpc/institutional_admin_directory", token, {}),
+    request("/rest/v1/rpc/institution_admin_invitation_status", token, {}),
+   ]);
+   if (directoryResult.status === "fulfilled") D(directoryResult.value);
+   if (invitationsResult.status === "fulfilled") SetInvitations(invitationsResult.value);
+  } catch (error) {
+   M(send
+    ? "Could not confirm invitation delivery. Check invitation status and the administrator directory before retrying. " + (error.message.split(". ")[0] || "")
+    : error.message);
+  } finally {
+   B(false);
+  }
+ }
  const [student,SetStudent]=useState(""),[evidence,SetEvidence]=useState("");
  const [attempt,A]=useState(""),[historicalEvidence,H]=useState("");
  async function verifyHistorical(e){e.preventDefault();if(!configured||!token||busy||!institution||!attempt.trim()||historicalEvidence.trim().length<8)return;
@@ -32,5 +78,5 @@ export default function Provision(){
  if(await request("/rest/v1/rpc/is_compassu_master_admin",token,{})!==true)throw Error("Master Administrator access required.");
  const result=await request("/rest/v1/rpc/set_compassu_admin_membership",token,{p_user_email:target.trim(),p_role:"institution_admin",p_tenant_institution_id:institution,p_active:active});M(typeof result==="string"?result:"Request completed.");U("");D(await request("/rest/v1/rpc/institutional_admin_directory",token,{}));
  }catch(e){M(e.message);}finally{B(false);}}
- return <main style={{maxWidth:760,margin:"48px auto",padding:24}}><a href="/admin">Back to Master Administrator</a><h1>Institutional administrators</h1>{!configured?<p>Institutional configuration unavailable.</p>:!token?<form onSubmit={login} style={{display:"grid",gap:12}}><label>Master administrator email<input type="email" required value={email} onChange={e=>E(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>P(e.target.value)}/></label><button className="btn primary" disabled={busy}>Log in</button></form>:<><form onSubmit={validateInvite} onInvalid={()=>M("Please complete all four fields and enter a valid email address.")} style={{display:"grid",gap:16,padding:24,border:"1px solid #ddd",borderRadius:12}}><h2>Invite institutional administrator</h2><label>First name<input required maxLength={100} value={first} onChange={e=>SetFirst(e.target.value)}/></label><label>Last name<input required maxLength={100} value={last} onChange={e=>SetLast(e.target.value)}/></label><label>Institution<select required value={institution} disabled={busy} onChange={e=>S(e.target.value)}><option value="">Select institution</option>{institutions.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Email address<input type="email" required value={inviteEmail} onChange={e=>SetInviteEmail(e.target.value)}/></label><button type="button" onClick={validateInvite} className="btn primary" disabled={busy}>{busy?"Validating…":"Validate invitation"}</button><p>Live invitation delivery is not yet enabled.</p><p role="status" aria-live="polite" style={{minHeight:24,fontWeight:600}}>{message}</p></form><details style={{marginTop:24}}><summary>Manage existing administrators</summary><div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Name</th><th>Email</th><th>Institution</th><th>Status</th><th>Action</th></tr></thead><tbody>{directory.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.email}</td><td>{d.institution}</td><td>{d.active?"Active":"Inactive"}</td><td><button disabled={busy} onClick={()=>{S(d.institution_id);U(d.email);M("Selected "+d.email+" at "+d.institution);}}>Select</button></td></tr>)}</tbody></table></div><p>Selected account: {target||"None"}</p><p>Selected institution: {institutions.find(i=>i.id===institution)?.name||"None"}</p><button disabled={busy||!target||!institution} onClick={()=>change(true)}>Activate access</button> <button disabled={busy||!target||!institution} onClick={()=>change(false)}>Revoke access</button></details></>}{!token&&<p role="status">{message}</p>}</main>;
+ return <main style={{maxWidth:760,margin:"48px auto",padding:24}}><a href="/admin">Back to Master Administrator</a><h1>Institutional administrators</h1>{!configured?<p>Institutional configuration unavailable.</p>:!token?<form onSubmit={login} style={{display:"grid",gap:12}}><label>Master administrator email<input type="email" required value={email} onChange={e=>E(e.target.value)}/></label><label>Password<input type="password" required value={password} onChange={e=>P(e.target.value)}/></label><button className="btn primary" disabled={busy}>Log in</button></form>:<><form onSubmit={event=>{event.preventDefault();submitInvitation(false);}} onInvalid={()=>M("Please complete all four fields and enter a valid email address.")} style={{display:"grid",gap:16,padding:24,border:"1px solid #ddd",borderRadius:12}}><h2>Invite institutional administrator</h2><label>First name<input required maxLength={100} value={first} onChange={e=>SetFirst(e.target.value)}/></label><label>Last name<input required maxLength={100} value={last} onChange={e=>SetLast(e.target.value)}/></label><label>Institution<select required value={institution} disabled={busy} onChange={e=>S(e.target.value)}><option value="">Select institution</option>{institutions.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><label>Email address<input type="email" required value={inviteEmail} onChange={e=>SetInviteEmail(e.target.value)}/></label><div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button type="submit" className="btn ghost" disabled={busy}>Validate invitation</button><button type="button" onClick={()=>submitInvitation(true)} className="btn primary" disabled={busy}>Send invitation</button></div><p role="status" aria-live="polite" style={{minHeight:24,fontWeight:600}}>{message}</p></form><details style={{marginTop:24}}><summary>Manage existing administrators</summary><div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Name</th><th>Email</th><th>Institution</th><th>Status</th><th>Action</th></tr></thead><tbody>{directory.map(d=><tr key={d.id}><td>{d.name}</td><td>{d.email}</td><td>{d.institution}</td><td>{d.active?"Active":"Inactive"}</td><td><button disabled={busy} onClick={()=>{S(d.institution_id);U(d.email);M("Selected "+d.email+" at "+d.institution);}}>Select</button></td></tr>)}</tbody></table></div><p>Selected account: {target||"None"}</p><p>Selected institution: {institutions.find(i=>i.id===institution)?.name||"None"}</p><button disabled={busy||!target||!institution} onClick={()=>change(true)}>Activate access</button> <button disabled={busy||!target||!institution} onClick={()=>change(false)}>Revoke access</button></details></>}{!token&&<p role="status">{message}</p>}</main>;
 }
